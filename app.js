@@ -2,6 +2,14 @@ const qualityButtons = [...document.querySelectorAll('.quality-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
 const instrumentSelect = document.querySelector('#instrumentSelect');
 const audioStatus = document.querySelector('#audioStatus');
+const chordNotesDisplay = document.querySelector('#chordNotes');
+const pianoToggle = document.querySelector('#pianoToggle');
+const guitarToggle = document.querySelector('#guitarToggle');
+const pianoPanel = document.querySelector('#pianoPanel');
+const guitarPanel = document.querySelector('#guitarPanel');
+const pianoDiagram = document.querySelector('#pianoDiagram');
+const guitarDiagram = document.querySelector('#guitarDiagram');
+const guitarTabs = document.querySelector('#guitarTabs');
 const intervals = {
     major: [0, 4, 7],
     minor: [0, 3, 7],
@@ -11,6 +19,9 @@ const noteOffsets = {
     C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5,
     'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11
 };
+const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const guitarTuning = [64, 59, 55, 50, 45, 40];
+const guitarStringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
 
 let selectedQuality = qualityButtons.find(button => button.classList.contains('active'))?.dataset.quality ?? 'major';
 let selectedNote = null;
@@ -30,6 +41,168 @@ function setSelection(buttons, selectedButton) {
         button.classList.toggle('active', isSelected);
         button.setAttribute('aria-pressed', String(isSelected));
     });
+}
+
+function getChordMidiNotes() {
+    if (!selectedNote || !intervals[selectedQuality]) return [];
+    const rootMidi = 60 + noteOffsets[selectedNote];
+    return intervals[selectedQuality].map(interval => rootMidi + interval);
+}
+
+function getNoteName(midiNote) {
+    return `${pitchNames[midiNote % 12]}${Math.floor(midiNote / 12) - 1}`;
+}
+
+function updateChordDisplay() {
+    const midiNotes = getChordMidiNotes();
+    if (!midiNotes.length) {
+        chordNotesDisplay.textContent = 'Choose a key and chord quality to see the notes.';
+        if (!pianoPanel.hidden) renderPiano();
+        if (!guitarPanel.hidden) renderGuitar();
+        return;
+    }
+
+    const qualityName = selectedQuality === 'dim' ? 'diminished' : selectedQuality;
+    chordNotesDisplay.textContent = `${selectedNote} ${qualityName}: ${midiNotes.map(getNoteName).join(' · ')}`;
+    if (!pianoPanel.hidden) renderPiano();
+    if (!guitarPanel.hidden) renderGuitar();
+}
+
+function renderPiano() {
+    if (!selectedNote) {
+        pianoDiagram.innerHTML = '<p class="diagram-caption">Choose a key to highlight its chord notes.</p>';
+        return;
+    }
+
+    const highlighted = new Set(getChordMidiNotes().map(note => note % 12));
+    const whiteNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const blackAfter = { C: 'C#', D: 'D#', F: 'F#', G: 'G#', A: 'A#' };
+    const whiteWidth = 28;
+    const blackWidth = 17;
+    const keyboardHeight = 96;
+    const whiteKeys = [];
+    let whiteIndex = 0;
+
+    for (let octave = 3; octave <= 4; octave++) {
+        whiteNotes.forEach(note => {
+            whiteKeys.push({
+                note,
+                octave,
+                x: whiteIndex * whiteWidth,
+                midi: (octave + 1) * 12 + noteOffsets[note]
+            });
+            whiteIndex++;
+        });
+    }
+
+    const whiteKeySvg = whiteKeys.map(key => {
+        const fill = highlighted.has(key.midi % 12) ? '#ffb52e' : '#f6f4ee';
+        const label = key.note === 'C' ? `<text x="${key.x + 3}" y="91" fill="#222" font-size="9">C${key.octave}</text>` : '';
+        return `<rect x="${key.x}" y="0" width="${whiteWidth}" height="${keyboardHeight}" fill="${fill}" stroke="#333"/>${label}`;
+    }).join('');
+
+    const blackKeySvg = whiteKeys.map(key => {
+        const blackNote = blackAfter[key.note];
+        if (!blackNote) return '';
+        const midi = (key.octave + 1) * 12 + noteOffsets[blackNote];
+        const fill = highlighted.has(midi % 12) ? '#ff9800' : '#171717';
+        return `<rect x="${key.x + whiteWidth - blackWidth / 2}" y="0" width="${blackWidth}" height="58" rx="2" fill="${fill}" stroke="#111"/>`;
+    }).join('');
+
+    pianoDiagram.innerHTML = `<svg role="img" aria-label="Two-octave piano keyboard with chord notes highlighted" width="${whiteKeys.length * whiteWidth}" height="${keyboardHeight}" viewBox="0 0 ${whiteKeys.length * whiteWidth} ${keyboardHeight}">${whiteKeySvg}${blackKeySvg}</svg>`;
+}
+
+function findGuitarVoicing(rootMidi, chordIntervals) {
+    const targetNotes = chordIntervals.map(interval => rootMidi + interval);
+    const choices = targetNotes.map(target => {
+        const targetPitch = target % 12;
+        const positions = [];
+        guitarTuning.forEach((openMidi, stringIndex) => {
+            for (let fret = 0; fret <= 12; fret++) {
+                const midi = openMidi + fret;
+                if (midi % 12 === targetPitch) positions.push({ stringIndex, fret, midi });
+            }
+        });
+        return positions;
+    });
+
+    let bestVoicing = null;
+    let bestScore = Infinity;
+    function search(toneIndex, selected, usedStrings) {
+        if (toneIndex === choices.length) {
+            const frets = selected.map(position => position.fret);
+            const lowestNote = selected.reduce((lowest, position) => Math.min(lowest, position.midi), Infinity);
+            const minFret = Math.min(...frets);
+            const maxFret = Math.max(...frets);
+            const bassPenalty = lowestNote % 12 === rootMidi % 12 ? 0 : 14;
+            const highFretPenalty = maxFret > 7 ? (maxFret - 7) * 3 : 0;
+            const score = (maxFret - minFret) * 4 + frets.reduce((sum, fret) => sum + fret, 0) + bassPenalty + highFretPenalty;
+            if (score < bestScore) {
+                bestScore = score;
+                bestVoicing = [...selected];
+            }
+            return;
+        }
+
+        choices[toneIndex].forEach(position => {
+            if (usedStrings.has(position.stringIndex)) return;
+            usedStrings.add(position.stringIndex);
+            selected.push(position);
+            search(toneIndex + 1, selected, usedStrings);
+            selected.pop();
+            usedStrings.delete(position.stringIndex);
+        });
+    }
+
+    search(0, [], new Set());
+    return bestVoicing;
+}
+
+function renderGuitar() {
+    if (!selectedNote) {
+        guitarDiagram.innerHTML = '<p class="diagram-caption">Choose a key to show a guitar voicing.</p>';
+        guitarTabs.textContent = '';
+        return;
+    }
+
+    const rootMidi = 60 + noteOffsets[selectedNote];
+    const voicing = findGuitarVoicing(rootMidi, intervals[selectedQuality]);
+    if (!voicing) {
+        guitarDiagram.innerHTML = '<p class="diagram-caption">No guitar voicing found for this chord.</p>';
+        guitarTabs.textContent = '';
+        return;
+    }
+    const positions = new Map(voicing.map(position => [position.stringIndex, position]));
+    const left = 40;
+    const top = 18;
+    const fretWidth = 29;
+    const rowHeight = 25;
+    const width = left + fretWidth * 12 + 8;
+    const height = top + rowHeight * 5 + 14;
+    const strings = guitarTuning.map((_, index) => {
+        const y = top + index * rowHeight;
+        return `<text x="2" y="${y + 4}" fill="#bbb" font-size="11">${guitarStringLabels[index]}</text><line x1="${left}" y1="${y}" x2="${width - 4}" y2="${y}" stroke="#d3b88a" stroke-width="${1 + (5 - index) * 0.25}"/>`;
+    }).join('');
+    const frets = Array.from({ length: 13 }, (_, fret) => {
+        const x = left + fret * fretWidth;
+        return `<line x1="${x}" y1="${top - 8}" x2="${x}" y2="${top + rowHeight * 5 + 8}" stroke="${fret === 0 ? '#eee' : '#777'}" stroke-width="${fret === 0 ? 4 : 1}"/>`;
+    }).join('');
+    const markers = voicing.map(position => {
+        const x = position.fret === 0 ? left - 12 : left + (position.fret - 0.5) * fretWidth;
+        const y = top + position.stringIndex * rowHeight;
+        return `<circle cx="${x}" cy="${y}" r="8" fill="#ffb52e"/><text x="${x}" y="${y + 3}" fill="#211" font-size="7" text-anchor="middle">${pitchNames[position.midi % 12]}</text>`;
+    }).join('');
+    const fretNumbers = Array.from({ length: 12 }, (_, index) => {
+        const fret = index + 1;
+        const x = left + (fret - 0.5) * fretWidth;
+        return `<text x="${x}" y="${height - 1}" fill="#999" font-size="9" text-anchor="middle">${fret}</text>`;
+    }).join('');
+
+    guitarDiagram.innerHTML = `<svg role="img" aria-label="Six-string guitar fretboard showing a chord voicing" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${strings}${frets}${markers}${fretNumbers}</svg>`;
+    guitarTabs.textContent = guitarStringLabels.map((label, index) => {
+        const position = positions.get(index);
+        return `${label}|--${position ? position.fret : 'x'}--|`;
+    }).join('\n');
 }
 
 function updateStatusForSelection() {
@@ -52,6 +225,7 @@ function selectButton(button) {
     }
 
     updateStatusForSelection();
+    updateChordDisplay();
     updatePlayback();
 }
 
@@ -295,12 +469,31 @@ function bindButton(button) {
     button.addEventListener('blur', () => endPress('keyboard'));
 }
 
+function toggleInstrumentPanel(panel, button, otherPanel, otherButton, render) {
+    const shouldOpen = panel.hidden;
+    panel.hidden = !shouldOpen;
+    button.setAttribute('aria-expanded', String(shouldOpen));
+    if (shouldOpen) {
+        otherPanel.hidden = true;
+        otherButton.setAttribute('aria-expanded', 'false');
+        render();
+    }
+}
+
 qualityButtons.forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.quality === selectedQuality));
     bindButton(button);
 });
 noteButtons.forEach(bindButton);
 setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === selectedQuality));
+updateChordDisplay();
+
+pianoToggle.addEventListener('click', () => {
+    toggleInstrumentPanel(pianoPanel, pianoToggle, guitarPanel, guitarToggle, renderPiano);
+});
+guitarToggle.addEventListener('click', () => {
+    toggleInstrumentPanel(guitarPanel, guitarToggle, pianoPanel, pianoToggle, renderGuitar);
+});
 
 if (window.Tone) layers = createLayers();
 else updateStatus('Audio library failed to load. Check your connection and reload.');
