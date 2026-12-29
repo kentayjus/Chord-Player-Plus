@@ -49,6 +49,13 @@
             min-width: 0;
         }
 
+        .playback-switches {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 7px;
+        }
+
         .key-mode-controls {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -166,8 +173,8 @@
 
         button.note-btn {
             position: relative;
-            width: 72px;
-            height: 72px;
+            width: 80px;
+            height: 80px;
             padding: 0;
             overflow: hidden;
             border-radius: 50%;
@@ -196,9 +203,10 @@
             stroke-width: 1.5;
         }
 
+        .quality-segment.borrowed-chord,
         .quality-segment.major-v-option {
-            fill: #79552f;
-            stroke: #d8954b;
+            fill: #fff0ae;
+            stroke: #d7bd58;
             stroke-width: 1.5;
         }
 
@@ -220,22 +228,23 @@
         }
 
         .quality-segment.selected.major-v-playing {
-            fill: #ffad42;
-            stroke: #fff2d6;
+            fill: #fff0ae;
+            stroke: #fff;
         }
 
         .quality-segment.selected.key-match:not(.major-v-playing) {
             stroke: #8bdcff;
         }
 
+        .quality-segment.selected.borrowed-chord,
         .quality-segment.selected.major-v-option {
-            fill: #ffad42;
+            fill: #fff0ae;
         }
 
         .quality-label {
             fill: #fff;
-            font-size: 9px;
-            font-weight: 900;
+            font-size: 10px;
+            font-weight: 700;
             text-anchor: middle;
             dominant-baseline: middle;
             paint-order: stroke;
@@ -250,15 +259,17 @@
 
         .quality-label.selected {
             fill: #fff;
-            font-size: 10px;
+            font-size: 11px;
+            font-weight: 400;
         }
 
+        .quality-label.borrowed-chord,
         .quality-label.major-v-option {
-            fill: #ffd08c;
+            fill: #55430e;
         }
 
         .quality-label.selected.major-v-playing {
-            fill: #fff;
+            fill: #55430e;
         }
 
         .note-center-background {
@@ -309,32 +320,12 @@
             box-shadow: 0 0 0 1px #fff, 0 4px 6px rgba(0,0,0,0.3);
         }
 
-        button.note-btn.borrowed-root,
-        button.note-btn.major-v-root {
-            border-color: #ffb74d;
-        }
-
-        button.note-btn.borrowed-root .note-degree,
-        button.note-btn.major-v-root .note-degree {
-            color: #ffd08c;
-        }
-
-        button.note-btn.borrowed-root:not(.playing),
-        button.note-btn.major-v-root:not(.playing) {
-            box-shadow: 0 0 0 2px #ffb74d, 0 4px 6px rgba(0,0,0,0.3);
-        }
-
         button.note-btn.playing {
             border-color: #fff !important;
             outline: 2px solid #fff;
             transform: scale(0.9);
             box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
             transition: all 0.1s ease;
-        }
-
-        button.note-btn.borrowed-root.playing,
-        button.note-btn.major-v-root.playing {
-            box-shadow: 0 0 0 2px #ffb74d, 0 0 15px rgba(255, 255, 255, 0.6);
         }
 
         .alternate-chords {
@@ -491,11 +482,18 @@
                     <option value="orchestraBass" selected>Full Mix</option>
                     <option value="bassBoost">Bass-Boosted Synth</option>
                 </select>
-                <label class="switch-option">
-                    <input type="checkbox" id="sustainToggle" role="switch" checked>
-                    <span class="switch-track" aria-hidden="true"></span>
-                    <span>Sustain</span>
-                </label>
+                <div class="playback-switches">
+                    <label class="switch-option">
+                        <input type="checkbox" id="sustainToggle" role="switch" checked>
+                        <span class="switch-track" aria-hidden="true"></span>
+                        <span>Sustain</span>
+                    </label>
+                    <label class="switch-option">
+                        <input type="checkbox" id="arpeggioToggle" role="switch">
+                        <span class="switch-track" aria-hidden="true"></span>
+                        <span>Arpeggio</span>
+                    </label>
+                </div>
             </div>
             <div class="key-mode-controls">
                 <label>Key
@@ -571,6 +569,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v11"></script>
+    <script src="app.js?v=chord-app-v12"></script>
 </body>
 </html>

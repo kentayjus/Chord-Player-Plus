@@ -3,6 +3,7 @@ const noteButtons = [...document.querySelectorAll('.note-btn')];
 const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
 const sustainToggle = document.querySelector('#sustainToggle');
+const arpeggioToggle = document.querySelector('#arpeggioToggle');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
 const matchKeyToggle = document.querySelector('#matchKeyToggle');
@@ -76,6 +77,8 @@ let layers = [];
 let audioReadyPromise = null;
 let audioReady = false;
 let activeChordKey = '';
+let arpeggioEventId = null;
+let arpeggioStep = 0;
 const pressed = new Map();
 
 function updateStatus(message) {
@@ -265,7 +268,7 @@ function getChordNoteName(midiNote, chordToneIndex) {
     const spelledNote = Math.abs(alteration) > 1
         ? pitchNames[pitch]
         : `${letter}${alteration < 0 ? 'b'.repeat(-alteration) : '#'.repeat(alteration)}`;
-    return `${spelledNote}${Math.floor(midiNote / 12) - 1}`;
+    return spelledNote;
 }
 
 function updateNoteButtonLabels() {
@@ -290,16 +293,17 @@ function updateNoteButtonLabels() {
         const isMajorVRoot = modeSelect.value === 'minor'
             && matchKeyToggle.checked
             && degree === '5';
-        button.classList.toggle('borrowed-root', isBorrowedRoot);
-        button.classList.toggle('major-v-root', isMajorVRoot);
         const recommendedQuality = matchKeyToggle.checked ? quality : null;
         button.querySelectorAll('.quality-segment').forEach(segment => {
             const isRecommended = segment.dataset.quality === recommendedQuality;
+            const isBorrowedChord = isBorrowedRoot && segment.dataset.quality === 'major';
             const isMajorVOption = isMajorVRoot && segment.dataset.quality === 'major';
             segment.classList.toggle('key-match', isRecommended);
+            segment.classList.toggle('borrowed-chord', isBorrowedChord);
             segment.classList.toggle('major-v-option', isMajorVOption);
             const label = button.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
             label.classList.toggle('key-match', isRecommended);
+            label.classList.toggle('borrowed-chord', isBorrowedChord);
             label.classList.toggle('major-v-option', isMajorVOption);
         });
         const qualityLabel = matchKeyToggle.checked && quality ? `, ${quality} is the key-matched chord` : '';
@@ -503,6 +507,10 @@ function updateStatusForSelection() {
     }
 
     if (!selectedNote) {
+        if (arpeggioToggle.checked) {
+            updateStatus('Arpeggio is on. Select a note to start the sequence.');
+            return;
+        }
         updateStatus(sustainToggle.checked
             ? 'Select a note segment to sustain the sound.'
             : 'Select a Major, Minor, or Dim segment to play.');
@@ -510,6 +518,11 @@ function updateStatusForSelection() {
     }
 
     const chordName = `${getPitchName(noteOffsets[selectedNote])} ${qualityNames[selectedQuality]}`;
+    if (arpeggioToggle.checked) {
+        updateStatus(`Arpeggiating ${chordName} at 111 BPM.`);
+        return;
+    }
+
     if (sustainToggle.checked) {
         updateStatus(sustained
             ? `Sustaining ${chordName}. Tap its selected segment again to stop.`
@@ -566,7 +579,7 @@ function qualityAtNotePosition(button, event) {
     const bounds = button.getBoundingClientRect();
     const x = ((event.clientX - bounds.left - button.clientLeft) / button.clientWidth) * 72 - 36;
     const y = ((event.clientY - bounds.top - button.clientTop) / button.clientHeight) * 72 - 36;
-    if (Math.hypot(x, y) <= 19) {
+    if (Math.hypot(x, y) <= 16.5) {
         return matchKeyToggle.checked && keyQuality ? keyQuality : 'major';
     }
 
@@ -723,6 +736,14 @@ function createLayers() {
 }
 
 function releaseChord() {
+    if (arpeggioEventId !== null) {
+        Tone.Transport.clear(arpeggioEventId);
+        Tone.Transport.stop();
+        Tone.Transport.position = 0;
+        arpeggioEventId = null;
+        arpeggioStep = 0;
+    }
+
     const now = Tone.now();
     layers.forEach(layer => {
         if (layer.activeNotes.length) {
@@ -734,18 +755,38 @@ function releaseChord() {
 }
 
 function updatePlayback() {
-    const playbackRequested = sustainToggle.checked ? sustained : pressed.size > 0;
+    const playbackRequested = arpeggioToggle.checked
+        || (sustainToggle.checked ? sustained : pressed.size > 0);
     if (!audioReady || !playbackRequested || !selectedNote || layers.length === 0) {
         releaseChord();
         return;
     }
 
-    const chordKey = `${selectedNote}:${selectedQuality}`;
+    const chordKey = `${selectedNote}:${selectedQuality}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
     if (chordKey === activeChordKey) return;
 
     releaseChord();
     const rootMidi = 60 + noteOffsets[selectedNote];
     const chordIntervals = intervals[selectedQuality];
+
+    if (arpeggioToggle.checked) {
+        const chordNotes = chordIntervals.map(interval => rootMidi + interval);
+        const highestRoot = rootMidi + 12;
+        const sequence = [...chordNotes, highestRoot, highestRoot, ...chordNotes.slice().reverse()];
+        Tone.Transport.bpm.value = 111;
+        arpeggioEventId = Tone.Transport.scheduleRepeat(time => {
+            const midiNote = sequence[arpeggioStep];
+            layers.forEach(layer => {
+                const note = Tone.Frequency(midiNote + layer.octave, 'midi').toNote();
+                layer.player.triggerAttackRelease(note, '16n', time);
+            });
+            arpeggioStep = (arpeggioStep + 1) % sequence.length;
+        }, '16n');
+        Tone.Transport.start();
+        activeChordKey = chordKey;
+        return;
+    }
+
     const now = Tone.now();
 
     layers.forEach(layer => {
@@ -785,6 +826,7 @@ function beginPress(button, pointerId, event) {
 
     const stopSustaining = sustainToggle.checked
         && sustained
+        && !arpeggioToggle.checked
         && selectedNote === button.dataset.note
         && selectedQuality === chordQuality
         && !pendingAlternateQuality;
@@ -905,6 +947,19 @@ matchKeyToggle.addEventListener('change', () => {
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
+    updatePlayback();
+});
+arpeggioToggle.addEventListener('change', () => {
+    updateStatusForSelection();
+    if (arpeggioToggle.checked && selectedNote) {
+        ensureAudioReady()
+            .then(updatePlayback)
+            .catch(error => {
+                console.error('Unable to start chord arpeggio:', error);
+                updateStatus('Arpeggio could not start. Tap the switch again to retry.');
+            });
+        return;
+    }
     updatePlayback();
 });
 
