@@ -34,16 +34,31 @@ const noteOffsets = {
     'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11
 };
 const pitchNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const chromaticAliases = {
+    1: 'C♯/D♭',
+    3: 'D♯/E♭',
+    6: 'F♯/G♭',
+    8: 'G♯/A♭',
+    10: 'A♯/B♭'
+};
 const keyPitchClasses = { C: 0, Db: 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, A: 9, Bb: 10, B: 11 };
 const naturalPitchClasses = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const naturalNoteNames = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B' };
 const letterNames = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const modes = {
     major: [0, 2, 4, 5, 7, 9, 11],
     minor: [0, 2, 3, 5, 7, 8, 10]
 };
-const flatKeys = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db']);
 const guitarTuning = [64, 59, 55, 50, 45, 40];
 const guitarStringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
+const guitarFretLimit = 17;
+const guitarFingerColors = {
+    0: '#d9d9d9',
+    1: '#ef5350',
+    2: '#ffca28',
+    3: '#42a5f5',
+    4: '#66bb6a'
+};
 
 let selectedQuality = qualityButtons.find(button => button.classList.contains('active'))?.dataset.quality ?? 'major';
 let selectedNote = null;
@@ -77,23 +92,25 @@ function getScaleContext() {
     const tonicPitch = keyPitchClasses[tonicName];
     const scaleIntervals = modes[modeSelect.value];
     const startingLetter = letterNames.indexOf(tonicName[0]);
-    const preferFlats = flatKeys.has(tonicName);
     const names = {};
     const degrees = {};
     const qualities = {};
     const scalePitches = [];
+    const scaleLetterNotes = {};
     function spellPitch(letter, pitch) {
         const semitones = (pitch - naturalPitchClasses[letter] + 12) % 12;
         const alteration = semitones > 6 ? semitones - 12 : semitones;
+        if (Math.abs(alteration) > 1) return pitchNames[pitch];
         return `${letter}${alteration < 0 ? 'b'.repeat(-alteration) : '#'.repeat(alteration)}`;
     }
 
     scaleIntervals.forEach((interval, index) => {
         const pitch = (tonicPitch + interval) % 12;
         const letter = letterNames[(startingLetter + index) % letterNames.length];
-        names[pitch] = spellPitch(letter, pitch);
+        names[pitch] = naturalNoteNames[pitch] ?? spellPitch(letter, pitch);
         degrees[pitch] = String(index + 1);
         scalePitches.push(pitch);
+        scaleLetterNotes[letter] = { pitch, degree: index + 1 };
 
         const thirdIndex = (index + 2) % scaleIntervals.length;
         const fifthIndex = (index + 4) % scaleIntervals.length;
@@ -108,30 +125,12 @@ function getScaleContext() {
 
     for (let pitch = 0; pitch < 12; pitch++) {
         if (names[pitch]) continue;
-        const relativePitch = (pitch - tonicPitch + 12) % 12;
-        for (let index = 0; index < scaleIntervals.length; index++) {
-            const lower = scaleIntervals[index];
-            const upper = index === scaleIntervals.length - 1 ? 12 : scaleIntervals[index + 1];
-            const adjustedPitch = index === scaleIntervals.length - 1 && relativePitch === 0
-                ? 12
-                : relativePitch;
-            if (adjustedPitch <= lower || adjustedPitch >= upper) continue;
-
-            const lowerSteps = adjustedPitch - lower;
-            const upperSteps = upper - adjustedPitch;
-            if ((preferFlats && upperSteps <= lowerSteps) || upperSteps < lowerSteps) {
-                const nextDegree = (index + 1) % 7 + 1;
-                degrees[pitch] = `${'b'.repeat(upperSteps)}${nextDegree}`;
-                const nextLetter = letterNames[(startingLetter + index + 1) % letterNames.length];
-                names[pitch] = spellPitch(nextLetter, pitch);
-            } else {
-                degrees[pitch] = `${'#'.repeat(lowerSteps)}${index + 1}`;
-                const previousLetter = letterNames[(startingLetter + index) % letterNames.length];
-                names[pitch] = spellPitch(previousLetter, pitch);
-            }
-            break;
-        }
-        if (!names[pitch]) names[pitch] = pitchNames[pitch];
+        names[pitch] = pitchNames[pitch];
+        const scaleNote = scaleLetterNotes[names[pitch][0]];
+        if (!scaleNote) continue;
+        const alteration = (pitch - scaleNote.pitch + 12) % 12;
+        if (alteration === 1) degrees[pitch] = `#${scaleNote.degree}`;
+        else if (alteration === 11) degrees[pitch] = `b${scaleNote.degree}`;
     }
 
     return { names, degrees, qualities, scalePitches, tonicPitch };
@@ -157,21 +156,25 @@ function getNoteName(midiNote) {
 
 function updateNoteButtonLabels() {
     const { names, degrees, qualities, scalePitches, tonicPitch } = getScaleContext();
+    const scalePitchSet = new Set(scalePitches);
     const buttonsByPitch = new Map(noteButtons.map(button => [noteOffsets[button.dataset.note], button]));
     noteButtons.forEach(button => {
         const pitch = noteOffsets[button.dataset.note];
         const name = names[pitch];
         const degree = degrees[pitch];
         const quality = qualities[pitch];
-        const buttonName = quality && quality !== 'major' ? name.toLowerCase() : name;
+        const isInScale = scalePitchSet.has(pitch);
+        const buttonName = isInScale
+            ? `${quality && quality !== 'major' ? name[0].toLowerCase() : name[0]}${name.slice(1).replace(/#/g, '♯').replace(/b/g, '♭')}`
+            : (chromaticAliases[pitch] ?? name);
         button.querySelector('.note-name').textContent = buttonName;
         button.querySelector('.note-degree').textContent = degree;
+        button.classList.toggle('has-alias', !isInScale && Boolean(chromaticAliases[pitch]));
         button.classList.remove('quality-major', 'quality-minor', 'quality-dim');
         if (quality) button.classList.add(`quality-${quality}`);
         button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}${quality ? `, ${quality} chord` : ''}`);
     });
 
-    const scalePitchSet = new Set(scalePitches);
     const chromaticPitches = Array.from({ length: 12 }, (_, offset) => (tonicPitch + offset) % 12)
         .filter(pitch => !scalePitchSet.has(pitch));
     [...scalePitches, ...chromaticPitches].forEach(pitch => {
@@ -245,7 +248,7 @@ function findGuitarVoicing(rootMidi, chordIntervals) {
         const targetPitch = target % 12;
         const positions = [];
         guitarTuning.forEach((openMidi, stringIndex) => {
-            for (let fret = 0; fret <= 12; fret++) {
+            for (let fret = 0; fret <= guitarFretLimit; fret++) {
                 const midi = openMidi + fret;
                 if (midi % 12 === targetPitch) positions.push({ stringIndex, fret, midi });
             }
@@ -259,11 +262,15 @@ function findGuitarVoicing(rootMidi, chordIntervals) {
         if (toneIndex === choices.length) {
             const frets = selected.map(position => position.fret);
             const lowestNote = selected.reduce((lowest, position) => Math.min(lowest, position.midi), Infinity);
-            const minFret = Math.min(...frets);
-            const maxFret = Math.max(...frets);
+            const frettedPositions = frets.filter(fret => fret > 0);
+            const minFret = frettedPositions.length ? Math.min(...frettedPositions) : 0;
+            const maxFret = frettedPositions.length ? Math.max(...frettedPositions) : 0;
+            const fretSpan = maxFret - minFret;
             const bassPenalty = lowestNote % 12 === rootMidi % 12 ? 0 : 14;
-            const highFretPenalty = maxFret > 7 ? (maxFret - 7) * 3 : 0;
-            const score = (maxFret - minFret) * 4 + frets.reduce((sum, fret) => sum + fret, 0) + bassPenalty + highFretPenalty;
+            const stretchPenalty = Math.max(0, fretSpan - 3) * 18;
+            const highFretPenalty = maxFret > 12 ? (maxFret - 12) * 2 : 0;
+            const score = fretSpan * 4 + frets.reduce((sum, fret) => sum + fret, 0)
+                + bassPenalty + stretchPenalty + highFretPenalty;
             if (score < bestScore) {
                 bestScore = score;
                 bestVoicing = [...selected];
@@ -300,32 +307,51 @@ function renderGuitar() {
         return;
     }
     const positions = new Map(voicing.map(position => [position.stringIndex, position]));
+    const frettedPositions = voicing.map(position => position.fret).filter(fret => fret > 0);
+    const handPosition = frettedPositions.length ? Math.min(...frettedPositions) : 0;
+    const getFinger = fret => fret === 0 ? 0 : Math.min(fret - handPosition + 1, 4);
     const left = 40;
     const top = 18;
     const fretWidth = 29;
     const rowHeight = 25;
-    const width = left + fretWidth * 12 + 8;
+    const width = left + fretWidth * guitarFretLimit + 8;
     const height = top + rowHeight * 5 + 14;
     const strings = guitarTuning.map((_, index) => {
         const y = top + index * rowHeight;
         return `<text x="2" y="${y + 4}" fill="#bbb" font-size="11">${guitarStringLabels[index]}</text><line x1="${left}" y1="${y}" x2="${width - 4}" y2="${y}" stroke="#d3b88a" stroke-width="${1 + (5 - index) * 0.25}"/>`;
     }).join('');
-    const frets = Array.from({ length: 13 }, (_, fret) => {
+    const frets = Array.from({ length: guitarFretLimit + 1 }, (_, fret) => {
         const x = left + fret * fretWidth;
         return `<line x1="${x}" y1="${top - 8}" x2="${x}" y2="${top + rowHeight * 5 + 8}" stroke="${fret === 0 ? '#eee' : '#777'}" stroke-width="${fret === 0 ? 4 : 1}"/>`;
+    }).join('');
+    const chordPitchClasses = new Set(intervals[selectedQuality].map(interval => (noteOffsets[selectedNote] + interval) % 12));
+    const chordToneDots = guitarTuning.map((openMidi, stringIndex) => {
+        const y = top + stringIndex * rowHeight;
+        return Array.from({ length: guitarFretLimit + 1 }, (_, fret) => {
+            if (!chordPitchClasses.has((openMidi + fret) % 12)) return '';
+            const x = fret === 0 ? left - 12 : left + (fret - 0.5) * fretWidth;
+            return `<circle cx="${x}" cy="${y}" r="4" fill="#ffb52e" opacity="0.3"/>`;
+        }).join('');
     }).join('');
     const markers = voicing.map(position => {
         const x = position.fret === 0 ? left - 12 : left + (position.fret - 0.5) * fretWidth;
         const y = top + position.stringIndex * rowHeight;
-        return `<circle cx="${x}" cy="${y}" r="8" fill="#ffb52e"/><text x="${x}" y="${y + 3}" fill="#211" font-size="7" text-anchor="middle">${getPitchName(position.midi)}</text>`;
+        const finger = getFinger(position.fret);
+        const color = guitarFingerColors[finger];
+        const fingerLabel = finger === 0 ? '0' : String(finger);
+        const noteName = getPitchName(position.midi);
+        const stringName = guitarStringLabels[position.stringIndex];
+        const fretLabel = position.fret === 0 ? 'open' : `fret ${position.fret}`;
+        const fingerDescription = finger === 0 ? 'open string' : `finger ${finger}`;
+        return `<g><title>${stringName} string, ${fretLabel}, ${noteName}, ${fingerDescription}</title><circle cx="${x}" cy="${y}" r="8" fill="${color}"/><text x="${x}" y="${y + 3}" fill="#171717" font-size="8" font-weight="bold" text-anchor="middle">${fingerLabel}</text></g>`;
     }).join('');
-    const fretNumbers = Array.from({ length: 12 }, (_, index) => {
+    const fretNumbers = Array.from({ length: guitarFretLimit }, (_, index) => {
         const fret = index + 1;
         const x = left + (fret - 0.5) * fretWidth;
         return `<text x="${x}" y="${height - 1}" fill="#999" font-size="9" text-anchor="middle">${fret}</text>`;
     }).join('');
 
-    guitarDiagram.innerHTML = `<svg role="img" aria-label="Six-string guitar fretboard showing a chord voicing" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${strings}${frets}${markers}${fretNumbers}</svg>`;
+    guitarDiagram.innerHTML = `<svg role="img" aria-label="Six-string guitar fretboard showing chord-tone positions and fingering through fret ${guitarFretLimit}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${strings}${frets}${chordToneDots}${markers}${fretNumbers}</svg>`;
     guitarTabs.textContent = guitarStringLabels.map((label, index) => {
         const position = positions.get(index);
         return `${label}|--${position ? position.fret : 'x'}--|`;

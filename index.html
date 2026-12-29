@@ -257,13 +257,21 @@
         }
 
         .note-name {
+            font-size: 16px;
             line-height: 1;
+            white-space: nowrap;
+        }
+
+        button.note-btn.has-alias .note-name {
+            font-size: 11px;
         }
 
         .note-degree {
             color: #bbb;
-            font-size: 10px;
+            font-size: 12px;
+            font-weight: 700;
             line-height: 1;
+            min-height: 12px;
         }
 
         button.note-btn.active .note-degree,
@@ -378,6 +386,35 @@
             text-align: center;
         }
 
+        .finger-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px 10px;
+            margin: 8px 0 0;
+            color: #ddd;
+            font-size: 10px;
+        }
+
+        .finger-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .finger-swatch {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .finger-1 { background: #ef5350; }
+        .finger-2 { background: #ffca28; }
+        .finger-3 { background: #42a5f5; }
+        .finger-4 { background: #66bb6a; }
+        .finger-open { background: #d9d9d9; }
+        .finger-chord-tone { background: #ffb52e; }
+
         #guitarTabs {
             margin: 8px 0 0;
             color: #fff;
@@ -474,12 +511,20 @@
         </section>
         <section class="instrument-panel" id="guitarPanel" aria-label="Guitar fretboard" hidden>
             <div class="diagram-scroll" id="guitarDiagram"></div>
+            <p class="finger-legend" aria-label="Chord tone and fingering color key">
+                <span><span class="finger-swatch finger-chord-tone" aria-hidden="true"></span>Chord tones</span>
+                <span><span class="finger-swatch finger-1" aria-hidden="true"></span>1 Index</span>
+                <span><span class="finger-swatch finger-2" aria-hidden="true"></span>2 Middle</span>
+                <span><span class="finger-swatch finger-3" aria-hidden="true"></span>3 Ring</span>
+                <span><span class="finger-swatch finger-4" aria-hidden="true"></span>4 Pinky</span>
+                <span><span class="finger-swatch finger-open" aria-hidden="true"></span>0 Open</span>
+            </p>
             <p class="diagram-caption">Standard tuning · triad voicing</p>
             <pre id="guitarTabs" aria-label="Guitar tablature"></pre>
         </section>
         <p id="audioStatus" role="status" aria-live="polite">Select a key, then hold either button to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v6"></script>
+    <script src="app.js?v=chord-app-v7"></script>
 </body>
 </html>
