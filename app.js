@@ -1,4 +1,4 @@
-const alternateButtons = [...document.querySelectorAll('.alternate-chord-btn')];
+const chordOptionButtons = [...document.querySelectorAll('.chord-option-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
 const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
@@ -41,6 +41,12 @@ const qualityNames = {
     sus4: 'sus4',
     sus2: 'sus2'
 };
+const chordOptionNames = {
+    dom7: 'Dom 7',
+    m7dim7: 'M7 / fully diminished 7th',
+    sus2: 'Sus2',
+    sus4: 'Sus4'
+};
 const noteOffsets = {
     C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5,
     'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11
@@ -72,7 +78,7 @@ const guitarFretLimit = 17;
 
 let selectedQuality = 'major';
 let selectedNote = null;
-let pendingAlternateQuality = null;
+let selectedChordOption = null;
 let sustained = false;
 let layers = [];
 let audioReadyPromise = null;
@@ -92,6 +98,67 @@ function setSelection(buttons, selectedButton) {
         button.classList.toggle('active', isSelected);
         button.setAttribute('aria-pressed', String(isSelected));
     });
+}
+
+function updateChordOptionButtons() {
+    chordOptionButtons.forEach(button => {
+        const isUnavailable = button.dataset.extension === 'm7dim7'
+            && selectedNote
+            && selectedQuality === 'minor';
+        button.disabled = Boolean(isUnavailable);
+        button.title = isUnavailable ? 'Available for major and diminished chords.' : '';
+    });
+}
+
+function setSelectedChordOption(extension) {
+    selectedChordOption = extension;
+    const selectedButton = chordOptionButtons.find(button => button.dataset.extension === extension);
+    setSelection(chordOptionButtons, selectedButton);
+    updateChordOptionButtons();
+}
+
+function normalizeSelectedChordOption() {
+    if (selectedChordOption === 'm7dim7' && selectedNote && selectedQuality === 'minor') {
+        setSelectedChordOption(null);
+    } else {
+        updateChordOptionButtons();
+    }
+}
+
+function getSelectedChordIntervals() {
+    if (!selectedNote) return [];
+    const baseIntervals = intervals[selectedQuality];
+    if (!baseIntervals) return [];
+
+    if (selectedChordOption === 'sus2' || selectedChordOption === 'sus4') {
+        return intervals[selectedChordOption];
+    }
+    if (selectedChordOption === 'dom7') {
+        return [...baseIntervals, 10];
+    }
+    if (selectedChordOption === 'm7dim7') {
+        if (selectedQuality === 'dim') return [0, 3, 6, 9];
+        if (selectedQuality === 'major' || selectedQuality === 'majorV') return [0, 4, 7, 11];
+    }
+    return baseIntervals;
+}
+
+function getSelectedChordName() {
+    const rootName = getPitchName(noteOffsets[selectedNote]);
+    if (selectedChordOption === 'sus2' || selectedChordOption === 'sus4') {
+        return `${rootName} ${qualityNames[selectedChordOption]}`;
+    }
+    if (selectedChordOption === 'dom7') {
+        if (selectedQuality === 'dim') return `${rootName} half-diminished 7`;
+        if (selectedQuality === 'minor') return `${rootName} minor 7`;
+        return `${rootName} dominant 7`;
+    }
+    if (selectedChordOption === 'm7dim7') {
+        return selectedQuality === 'dim'
+            ? `${rootName} fully diminished 7`
+            : `${rootName} major 7`;
+    }
+    return `${rootName} ${qualityNames[selectedQuality]}`;
 }
 
 function createNoteQualitySegments(button) {
@@ -178,9 +245,10 @@ function updateSelectedSegment(button = noteButtons.find(item => item.dataset.no
 }
 
 function getChordMidiNotes() {
-    if (!selectedNote || !intervals[selectedQuality]) return [];
+    const chordIntervals = getSelectedChordIntervals();
+    if (!chordIntervals.length) return [];
     const rootMidi = 60 + noteOffsets[selectedNote];
-    return intervals[selectedQuality].map(interval => rootMidi + interval);
+    return chordIntervals.map(interval => rootMidi + interval);
 }
 
 function getScaleContext() {
@@ -252,6 +320,7 @@ function matchSelectedQualityToKey() {
     if (!quality) return false;
 
     selectedQuality = quality;
+    normalizeSelectedChordOption();
     updateSelectedSegment();
     return true;
 }
@@ -264,6 +333,7 @@ function normalizeMajorVSelection() {
         selectedQuality = 'major';
         updateSelectedSegment();
     }
+    normalizeSelectedChordOption();
 }
 
 function getPitchName(pitch) {
@@ -274,7 +344,11 @@ function getChordNoteName(midiNote, chordToneIndex) {
     const rootPitch = noteOffsets[selectedNote];
     const rootLetter = getPitchName(rootPitch)[0];
     const rootLetterIndex = letterNames.indexOf(rootLetter);
-    const letter = letterNames[(rootLetterIndex + chordLetterSteps[selectedQuality][chordToneIndex]) % letterNames.length];
+    const spellingQuality = selectedChordOption === 'sus2' || selectedChordOption === 'sus4'
+        ? selectedChordOption
+        : selectedQuality;
+    const letterStep = chordLetterSteps[spellingQuality][chordToneIndex] ?? 6;
+    const letter = letterNames[(rootLetterIndex + letterStep) % letterNames.length];
     const pitch = midiNote % 12;
     let alteration = (pitch - naturalPitchClasses[letter] + 12) % 12;
     if (alteration > 6) alteration -= 12;
@@ -335,9 +409,8 @@ function updateChordDisplay() {
         return;
     }
 
-    const qualityName = qualityNames[selectedQuality];
     const chordNoteNames = midiNotes.map((midiNote, index) => getChordNoteName(midiNote, index));
-    chordNotesDisplay.textContent = `${getPitchName(noteOffsets[selectedNote])} ${qualityName}: ${chordNoteNames.join(' · ')}`;
+    chordNotesDisplay.textContent = `${getSelectedChordName()}: ${chordNoteNames.join(' · ')}`;
     if (!pianoPanel.hidden) renderPiano();
     if (!guitarPanel.hidden) renderGuitar();
 }
@@ -443,7 +516,7 @@ function renderGuitar() {
     }
 
     const rootMidi = 60 + noteOffsets[selectedNote];
-    const chordIntervals = intervals[selectedQuality];
+    const chordIntervals = getSelectedChordIntervals();
     const voicings = [
         { name: 'Lower voicing', minFret: 0, maxFret: 5, color: '#f5f5f5' },
         { name: 'Higher voicing', minFret: 7, maxFret: guitarFretLimit, color: '#ffca28' }
@@ -506,12 +579,11 @@ function renderGuitar() {
 }
 
 function updateStatusForSelection() {
-    if (pendingAlternateQuality) {
-        updateStatus(`${qualityNames[pendingAlternateQuality]} armed for the next note.`);
-        return;
-    }
-
     if (!selectedNote) {
+        if (selectedChordOption) {
+            updateStatus(`${chordOptionNames[selectedChordOption]} armed for the next chord.`);
+            return;
+        }
         if (arpeggioToggle.checked) {
             updateStatus('Arpeggio is on. Select a note to start the sequence.');
             return;
@@ -522,30 +594,34 @@ function updateStatusForSelection() {
         return;
     }
 
-    const chordName = `${getPitchName(noteOffsets[selectedNote])} ${qualityNames[selectedQuality]}`;
+    const chordName = getSelectedChordName();
     if (arpeggioToggle.checked) {
         updateStatus(`Arpeggiating ${chordName} at ${ARPEGGIO_BPM} BPM.`);
         return;
     }
 
     if (sustainToggle.checked) {
-        updateStatus(sustained
-            ? `Sustaining ${chordName}. Tap its selected segment again to stop.`
-            : `Tap a note segment to sustain ${chordName}.`);
+        if (sustained && selectedChordOption) {
+            updateStatus(`Sustaining ${chordName}. Tap a note segment to return to its basic chord.`);
+        } else {
+            updateStatus(sustained
+                ? `Sustaining ${chordName}. Tap its selected segment again to stop.`
+                : `Tap a note segment to sustain ${chordName}.`);
+        }
     } else {
         updateStatus(`Hold a button to play ${chordName}.`);
     }
 }
 
-function selectAlternateButton(button) {
-    if (pendingAlternateQuality === button.dataset.quality) {
-        pendingAlternateQuality = null;
-        setSelection(alternateButtons, null);
-    } else {
-        pendingAlternateQuality = button.dataset.quality;
-        setSelection(alternateButtons, button);
-    }
+function selectChordOption(button) {
+    if (button.disabled) return;
+
+    const extension = button.dataset.extension;
+    setSelectedChordOption(selectedChordOption === extension ? null : extension);
+    if (sustainToggle.checked && selectedNote) sustained = true;
+    updateChordDisplay();
     updateStatusForSelection();
+    updatePlayback();
 }
 
 function chordQualityForNote(button, quality) {
@@ -556,12 +632,11 @@ function chordQualityForNote(button, quality) {
 }
 
 function selectNoteButton(button, quality) {
+    const hadSelectedNote = Boolean(selectedNote);
     selectedNote = button.dataset.note;
     selectedQuality = chordQualityForNote(button, quality);
-    if (pendingAlternateQuality) {
-        pendingAlternateQuality = null;
-        setSelection(alternateButtons, null);
-    }
+    if (hadSelectedNote) setSelectedChordOption(null);
+    normalizeSelectedChordOption();
     setSelection(noteButtons, button);
     updateSelectedSegment(button);
     normalizeMajorVSelection();
@@ -767,12 +842,12 @@ function updatePlayback() {
         return;
     }
 
-    const chordKey = `${selectedNote}:${selectedQuality}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
+    const chordKey = `${selectedNote}:${selectedQuality}:${selectedChordOption ?? 'triad'}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
     if (chordKey === activeChordKey) return;
 
     releaseChord();
     const rootMidi = 60 + noteOffsets[selectedNote];
-    const chordIntervals = intervals[selectedQuality];
+    const chordIntervals = getSelectedChordIntervals();
 
     if (arpeggioToggle.checked) {
         const chordNotes = chordIntervals.map(interval => rootMidi + interval);
@@ -819,22 +894,33 @@ function ensureAudioReady() {
 }
 
 function beginPress(button, pointerId, event) {
-    if (button.classList.contains('alternate-chord-btn')) {
+    if (button.classList.contains('chord-option-btn')) {
         pressed.set(pointerId, button);
         button.classList.add('playing');
-        selectAlternateButton(button);
+        selectChordOption(button);
+        if (selectedNote) {
+            ensureAudioReady()
+                .then(updatePlayback)
+                .catch(error => {
+                    console.error('Unable to start chord audio:', error);
+                    updateStatus('Audio could not start. Tap a button again to retry.');
+                });
+        }
         return;
     }
 
     const noteQuality = qualityAtNotePosition(button, event);
-    const chordQuality = chordQualityForNote(button, pendingAlternateQuality ?? noteQuality);
+    const chordQuality = chordQualityForNote(button, noteQuality);
+    const unavailableArmedOption = !selectedNote
+        && selectedChordOption === 'm7dim7'
+        && chordQuality === 'minor';
 
     const stopSustaining = sustainToggle.checked
         && sustained
         && !arpeggioToggle.checked
         && selectedNote === button.dataset.note
         && selectedQuality === chordQuality
-        && !pendingAlternateQuality;
+        && !selectedChordOption;
     if (stopSustaining) {
         pressed.set(pointerId, button);
         button.classList.add('playing');
@@ -853,6 +939,9 @@ function beginPress(button, pointerId, event) {
         updateStatusForSelection();
     } else {
         sustained = false;
+    }
+    if (unavailableArmedOption) {
+        updateStatus('M7 / dim7 is unavailable for minor chords; the minor triad is selected.');
     }
 
     if (!selectedNote) return;
@@ -916,10 +1005,11 @@ noteButtons.forEach(button => {
     button.setAttribute('aria-pressed', 'false');
     bindButton(button);
 });
-alternateButtons.forEach(button => {
+chordOptionButtons.forEach(button => {
     button.setAttribute('aria-pressed', 'false');
     bindButton(button);
 });
+updateChordOptionButtons();
 normalizeMajorVSelection();
 updateNoteButtonLabels();
 updateChordDisplay();
