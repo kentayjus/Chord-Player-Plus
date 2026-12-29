@@ -2,7 +2,6 @@ const chordOptionButtons = [...document.querySelectorAll('.chord-option-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
 const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
-const sustainToggle = document.querySelector('#sustainToggle');
 const arpeggioToggle = document.querySelector('#arpeggioToggle');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
@@ -87,6 +86,7 @@ let activeChordKey = '';
 let arpeggioEventId = null;
 let arpeggioStep = 0;
 const pressed = new Map();
+const pianoAddedNotes = new Set();
 
 function updateStatus(message) {
     audioStatus.textContent = message;
@@ -249,6 +249,18 @@ function getChordMidiNotes() {
     if (!chordIntervals.length) return [];
     const rootMidi = 60 + noteOffsets[selectedNote];
     return chordIntervals.map(interval => rootMidi + interval);
+}
+
+function formatMidiNote(midiNote) {
+    return `${getPitchName(midiNote % 12)}${Math.floor(midiNote / 12) - 1}`;
+}
+
+function getPianoAddedNotesLabel() {
+    if (!pianoAddedNotes.size) return '';
+    const noteNames = [...pianoAddedNotes]
+        .sort((a, b) => a - b)
+        .map(formatMidiNote);
+    return ` with added piano notes ${noteNames.join(', ')}`;
 }
 
 function getScaleContext() {
@@ -421,7 +433,9 @@ function renderPiano() {
         return;
     }
 
-    const highlighted = new Set(getChordMidiNotes().map(note => note % 12));
+    const chordNotes = getChordMidiNotes();
+    const highlighted = new Set(chordNotes.map(note => note % 12));
+    const exactChordNotes = new Set(chordNotes);
     const whiteNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
     const blackAfter = { C: 'C#', D: 'D#', F: 'F#', G: 'G#', A: 'A#' };
     const whiteWidth = 28;
@@ -443,20 +457,75 @@ function renderPiano() {
     }
 
     const whiteKeySvg = whiteKeys.map(key => {
-        const fill = highlighted.has(key.midi % 12) ? '#ffb52e' : '#f6f4ee';
-        const label = key.note === 'C' ? `<text x="${key.x + 3}" y="91" fill="#222" font-size="9">C${key.octave}</text>` : '';
-        return `<rect x="${key.x}" y="0" width="${whiteWidth}" height="${keyboardHeight}" fill="${fill}" stroke="#333"/>${label}`;
+        const noteName = formatMidiNote(key.midi);
+        const isChordTone = highlighted.has(key.midi % 12);
+        const isAddedNote = pianoAddedNotes.has(key.midi);
+        const fill = isAddedNote ? '#60c7ff' : (isChordTone ? '#ffb52e' : '#f6f4ee');
+        const ariaLabel = isAddedNote
+            ? `Added note ${noteName}, tap to remove`
+            : (exactChordNotes.has(key.midi)
+                ? `${noteName}, already sounding in the chord`
+                : `${noteName}, tap to add to the chord`);
+        return `<g class="piano-key white-key" role="button" tabindex="0" data-midi="${key.midi}" aria-pressed="${isAddedNote || exactChordNotes.has(key.midi)}" aria-label="${ariaLabel}"><title>${noteName}</title><rect x="${key.x}" y="0" width="${whiteWidth}" height="${keyboardHeight}" fill="${fill}" stroke="#333"/><text x="${key.x + whiteWidth / 2}" y="88" fill="#222" font-size="7" text-anchor="middle">${noteName}</text></g>`;
     }).join('');
 
     const blackKeySvg = whiteKeys.map(key => {
         const blackNote = blackAfter[key.note];
         if (!blackNote) return '';
-        const midi = (key.octave + 1) * 12 + noteOffsets[blackNote];
-        const fill = highlighted.has(midi % 12) ? '#ff9800' : '#171717';
-        return `<rect x="${key.x + whiteWidth - blackWidth / 2}" y="0" width="${blackWidth}" height="58" rx="2" fill="${fill}" stroke="#111"/>`;
+        const midi = key.midi + 1;
+        const noteName = formatMidiNote(midi);
+        const isChordTone = highlighted.has(midi % 12);
+        const isAddedNote = pianoAddedNotes.has(midi);
+        const fill = isAddedNote ? '#60c7ff' : (isChordTone ? '#ff9800' : '#171717');
+        const ariaLabel = isAddedNote
+            ? `Added note ${noteName}, tap to remove`
+            : (exactChordNotes.has(midi)
+                ? `${noteName}, already sounding in the chord`
+                : `${noteName}, tap to add to the chord`);
+        const x = key.x + whiteWidth - blackWidth / 2;
+        return `<g class="piano-key black-key" role="button" tabindex="0" data-midi="${midi}" aria-pressed="${isAddedNote || exactChordNotes.has(midi)}" aria-label="${ariaLabel}"><title>${noteName}</title><rect x="${x}" y="0" width="${blackWidth}" height="58" rx="2" fill="${fill}" stroke="#111"/><text x="${x + blackWidth / 2}" y="51" fill="#fff" font-size="6" text-anchor="middle">${noteName}</text></g>`;
     }).join('');
 
-    pianoDiagram.innerHTML = `<svg role="img" aria-label="Two-octave piano keyboard with chord notes highlighted" width="${whiteKeys.length * whiteWidth}" height="${keyboardHeight}" viewBox="0 0 ${whiteKeys.length * whiteWidth} ${keyboardHeight}">${whiteKeySvg}${blackKeySvg}</svg>`;
+    pianoDiagram.innerHTML = `<svg role="group" aria-label="Playable two-octave piano keyboard. Chord tones are highlighted orange; added notes are blue." width="${whiteKeys.length * whiteWidth}" height="${keyboardHeight}" viewBox="0 0 ${whiteKeys.length * whiteWidth} ${keyboardHeight}">${whiteKeySvg}${blackKeySvg}</svg>`;
+}
+
+function togglePianoNote(midiNote, restoreFocus = false) {
+    if (!selectedNote) return;
+    if (!pianoAddedNotes.has(midiNote) && getChordMidiNotes().includes(midiNote)) {
+        updateStatus(`${formatMidiNote(midiNote)} is already sounding in ${getSelectedChordName()}.`);
+        return;
+    }
+
+    if (pianoAddedNotes.has(midiNote)) {
+        pianoAddedNotes.delete(midiNote);
+    } else {
+        pianoAddedNotes.add(midiNote);
+        sustained = true;
+    }
+
+    updateChordDisplay();
+    updateStatusForSelection();
+    if (restoreFocus) pianoDiagram.querySelector(`[data-midi="${midiNote}"]`)?.focus();
+    if (audioReady) {
+        updatePlayback();
+    } else {
+        ensureAudioReady()
+            .then(updatePlayback)
+            .catch(error => {
+                console.error('Unable to start piano note audio:', error);
+                updateStatus('Piano note audio could not start. Tap a key again to retry.');
+            });
+    }
+}
+
+function handlePianoKeyActivation(event) {
+    if (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ') return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const key = target.closest('.piano-key');
+    if (!key) return;
+    event.preventDefault();
+    togglePianoNote(Number(key.dataset.midi), event.type === 'keydown');
 }
 
 function findGuitarVoicing(rootMidi, chordIntervals, minFret, maxFret) {
@@ -588,28 +657,22 @@ function updateStatusForSelection() {
             updateStatus('Arpeggio is on. Select a note to start the sequence.');
             return;
         }
-        updateStatus(sustainToggle.checked
-            ? 'Select a note segment to sustain the sound.'
-            : 'Select a Major, Minor, or Dim segment to play.');
+        updateStatus('Select a note segment to play.');
         return;
     }
 
-    const chordName = getSelectedChordName();
+    const chordName = `${getSelectedChordName()}${getPianoAddedNotesLabel()}`;
     if (arpeggioToggle.checked) {
         updateStatus(`Arpeggiating ${chordName} at ${ARPEGGIO_BPM} BPM.`);
         return;
     }
 
-    if (sustainToggle.checked) {
-        if (sustained && selectedChordOption) {
-            updateStatus(`Sustaining ${chordName}. Tap a note segment to return to its basic chord.`);
-        } else {
-            updateStatus(sustained
-                ? `Sustaining ${chordName}. Tap its selected segment again to stop.`
-                : `Tap a note segment to sustain ${chordName}.`);
-        }
+    if (sustained && selectedChordOption) {
+        updateStatus(`Sustaining ${chordName}. Tap a note segment to return to its basic chord.`);
+    } else if (sustained) {
+        updateStatus(`Sustaining ${chordName}. Tap its selected segment again to stop.`);
     } else {
-        updateStatus(`Hold a button to play ${chordName}.`);
+        updateStatus(`Tap a note segment to play ${chordName}.`);
     }
 }
 
@@ -618,7 +681,7 @@ function selectChordOption(button) {
 
     const extension = button.dataset.extension;
     setSelectedChordOption(selectedChordOption === extension ? null : extension);
-    if (sustainToggle.checked && selectedNote) sustained = true;
+    if (selectedNote) sustained = true;
     updateChordDisplay();
     updateStatusForSelection();
     updatePlayback();
@@ -835,14 +898,14 @@ function releaseChord() {
 }
 
 function updatePlayback() {
-    const playbackRequested = arpeggioToggle.checked
-        || (sustainToggle.checked ? sustained : pressed.size > 0);
+    const playbackRequested = arpeggioToggle.checked || sustained;
     if (!audioReady || !playbackRequested || !selectedNote || layers.length === 0) {
         releaseChord();
         return;
     }
 
-    const chordKey = `${selectedNote}:${selectedQuality}:${selectedChordOption ?? 'triad'}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
+    const addedNoteKey = [...pianoAddedNotes].sort((a, b) => a - b).join(',');
+    const chordKey = `${selectedNote}:${selectedQuality}:${selectedChordOption ?? 'triad'}:${addedNoteKey}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
     if (chordKey === activeChordKey) return;
 
     releaseChord();
@@ -853,6 +916,12 @@ function updatePlayback() {
         const chordNotes = chordIntervals.map(interval => rootMidi + interval);
         const highestRoot = rootMidi + 12;
         const sequence = [...chordNotes, highestRoot, highestRoot, ...chordNotes.slice().reverse()];
+        const now = Tone.now();
+        layers.forEach(layer => {
+            layer.activeNotes = [...pianoAddedNotes]
+                .map(note => Tone.Frequency(note + layer.octave, 'midi').toNote());
+            if (layer.activeNotes.length) layer.player.triggerAttack(layer.activeNotes, now);
+        });
         Tone.Transport.bpm.value = ARPEGGIO_BPM;
         arpeggioEventId = Tone.Transport.scheduleRepeat(time => {
             const midiNote = sequence[arpeggioStep];
@@ -870,9 +939,13 @@ function updatePlayback() {
     const now = Tone.now();
 
     layers.forEach(layer => {
-        const midiNotes = layer.bassOnly
+        const chordMidiNotes = layer.bassOnly
             ? [rootMidi + layer.octave]
             : chordIntervals.map(interval => rootMidi + interval + layer.octave);
+        const midiNotes = [...new Set([
+            ...chordMidiNotes,
+            ...[...pianoAddedNotes].map(note => note + layer.octave)
+        ])];
         layer.activeNotes = midiNotes.map(note => Tone.Frequency(note, 'midi').toNote());
         layer.player.triggerAttack(layer.activeNotes, now);
     });
@@ -915,8 +988,7 @@ function beginPress(button, pointerId, event) {
         && selectedChordOption === 'm7dim7'
         && chordQuality === 'minor';
 
-    const stopSustaining = sustainToggle.checked
-        && sustained
+    const stopSustaining = sustained
         && !arpeggioToggle.checked
         && selectedNote === button.dataset.note
         && selectedQuality === chordQuality
@@ -934,12 +1006,8 @@ function beginPress(button, pointerId, event) {
     pressed.set(pointerId, button);
     button.classList.add('playing');
 
-    if (sustainToggle.checked) {
-        sustained = Boolean(selectedNote);
-        updateStatusForSelection();
-    } else {
-        sustained = false;
-    }
+    sustained = Boolean(selectedNote);
+    updateStatusForSelection();
     if (unavailableArmedOption) {
         updateStatus('M7 / dim7 is unavailable for minor chords; the minor triad is selected.');
     }
@@ -1009,6 +1077,8 @@ chordOptionButtons.forEach(button => {
     button.setAttribute('aria-pressed', 'false');
     bindButton(button);
 });
+pianoDiagram.addEventListener('click', handlePianoKeyActivation);
+pianoDiagram.addEventListener('keydown', handlePianoKeyActivation);
 updateChordOptionButtons();
 normalizeMajorVSelection();
 updateNoteButtonLabels();
@@ -1028,11 +1098,6 @@ modeSelect.addEventListener('change', () => {
     normalizeMajorVSelection();
     updateNoteButtonLabels();
     updateChordDisplay();
-    updateStatusForSelection();
-    updatePlayback();
-});
-sustainToggle.addEventListener('change', () => {
-    sustained = sustainToggle.checked && pressed.size > 0 && Boolean(selectedNote);
     updateStatusForSelection();
     updatePlayback();
 });

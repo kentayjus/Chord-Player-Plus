@@ -123,12 +123,6 @@
             outline-offset: 2px;
         }
 
-        .key-mode-controls .match-key-option {
-            grid-column: 1 / -1;
-            justify-self: start;
-            margin-top: 2px;
-        }
-
         select {
             max-width: 100%;
             padding: 8px 12px;
@@ -425,6 +419,24 @@
             max-width: none;
         }
 
+        #pianoDiagram .piano-key {
+            cursor: pointer;
+        }
+
+        #pianoDiagram .piano-key text {
+            pointer-events: none;
+            user-select: none;
+        }
+
+        #pianoDiagram .piano-key:hover rect {
+            filter: brightness(1.12);
+        }
+
+        #pianoDiagram .piano-key:focus-visible rect {
+            stroke: #64c8ff !important;
+            stroke-width: 2px;
+        }
+
         .diagram-caption {
             margin: 8px 0 0;
             color: #bbb;
@@ -490,9 +502,9 @@
                 </select>
                 <div class="playback-switches">
                     <label class="switch-option">
-                        <input type="checkbox" id="sustainToggle" role="switch" checked>
+                        <input type="checkbox" id="matchKeyToggle" role="switch" checked>
                         <span class="switch-track" aria-hidden="true"></span>
-                        <span>Sustain</span>
+                        <span>Match Key</span>
                     </label>
                     <label class="switch-option">
                         <input type="checkbox" id="arpeggioToggle" role="switch">
@@ -523,11 +535,6 @@
                         <option value="major">Major</option>
                         <option value="minor">Minor</option>
                     </select>
-                </label>
-                <label class="switch-option match-key-option">
-                    <input type="checkbox" id="matchKeyToggle" role="switch">
-                    <span class="switch-track" aria-hidden="true"></span>
-                    <span>Match Key</span>
                 </label>
             </div>
         </div>
@@ -561,7 +568,7 @@
         </div>
         <section class="instrument-panel" id="pianoPanel" aria-label="Piano keyboard" hidden>
             <div class="diagram-scroll" id="pianoDiagram"></div>
-            <p class="diagram-caption">Highlighted keys are in the selected chord.</p>
+            <p class="diagram-caption">Orange keys are chord tones; tap other keys to add or remove sustained notes (blue).</p>
         </section>
         <section class="instrument-panel" id="guitarPanel" aria-label="Guitar fretboard" hidden>
             <div class="diagram-scroll" id="guitarDiagram"></div>
@@ -576,6 +583,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v14"></script>
+    <script src="app.js?v=chord-app-v15"></script>
 </body>
 </html>
