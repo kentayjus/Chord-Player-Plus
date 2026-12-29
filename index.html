@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#233b52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chord Player+">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chord Player</title>
@@ -8,10 +14,48 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
 
     <style>
+        :root {
+            --page-bg: #233b52;
+            --panel-bg: darksteelblue;
+            --panel-border: #567d9f;
+            --control-bg: #1e3347;
+            --control-border: #6d98bf;
+            --text-primary: #f4f8fb;
+            --text-muted: #c6d9ea;
+            --wheel-bg: #122030;
+            --seg-idle: #1c3046;
+            --seg-stroke: #567d9f;
+            --key-match-fill: #7ad4ff;
+            --key-match-stroke: darkslateblue;
+            --borrowed-fill: #b7e1bc;
+            --borrowed-stroke: #71b87d;
+            --major-fill: #2ec46d;
+            --minor-fill: #a855f7;
+            --dim-fill: #eab308;
+            --center-major-bg: #c9f2d8;
+            --center-minor-bg: #ead6ff;
+            --center-dim-bg: #fef0b8;
+            --center-default-bg: #d9e7f3;
+            --note-major-color: #14532d;
+            --note-minor-color: #4c1d95;
+            --note-dim-color: #713f12;
+            --degree-color: #0d2747;
+            --ext-bg: #21384e;
+            --ext-border: #78a5cc;
+            --ext-active-bg: #38bdf8;
+            --ext-active-text: #071e30;
+            --matte-bg: #4b5560;
+            --matte-border: #7c8996;
+            --matte-text: #f1f5f9;
+            --matte-active-bg: #94a3b8;
+            --matte-active-border: #cbd5e1;
+            --matte-active-text: #0f172a;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background-color: #1e1e1e;
-            color: #ffffff;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: var(--page-bg);
+            color: var(--text-primary);
             display: flex;
             justify-content: center;
             padding: 20px;
@@ -24,14 +68,15 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            background-color: #2a2a2a;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--panel-border);
             padding: 15px 16px;
             border-radius: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-shadow: 0 14px 36px rgba(8, 18, 29, 0.55);
         }
 
         .controls {
-            margin-bottom: 15px; /* Decreased margin */
+            margin-bottom: 15px;
             width: 100%;
             text-align: center;
         }
@@ -75,16 +120,17 @@
         .key-mode-controls label {
             display: grid;
             gap: 4px;
-            color: #bbb;
+            color: var(--text-muted);
             font-size: 11px;
             text-align: left;
+            font-weight: 600;
         }
 
         .switch-option {
             display: inline-flex !important;
             align-items: center;
             gap: 6px !important;
-            color: #ddd !important;
+            color: var(--text-primary) !important;
             font-size: 11px !important;
             white-space: nowrap;
             cursor: pointer;
@@ -103,7 +149,9 @@
             height: 20px;
             flex: 0 0 34px;
             border-radius: 999px;
-            background: #555;
+            background: #486885;
+            border: 1px solid #7aa3c7;
+            box-sizing: border-box;
             transition: background-color 0.18s ease;
         }
 
@@ -111,16 +159,17 @@
             position: absolute;
             top: 2px;
             left: 2px;
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
-            background: #eee;
+            background: #f4f8fb;
             content: "";
             transition: transform 0.18s ease;
         }
 
         .switch-option input:checked + .switch-track {
-            background: #388e3c;
+            background: #2ec46d;
+            border-color: #9ff0bf;
         }
 
         .switch-option input:checked + .switch-track::after {
@@ -136,9 +185,9 @@
             max-width: 100%;
             padding: 8px 12px;
             font-size: 14px;
-            background: #444;
-            color: white;
-            border: none;
+            background: var(--control-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--control-border);
             border-radius: 20px;
             cursor: pointer;
             outline: none;
@@ -146,14 +195,14 @@
 
         /* Base Circular Buttons styling */
         button {
-            width: 55px;  /* Slightly smaller buttons to fit tighter gaps */
+            width: 55px;
             height: 55px;
             border-radius: 50%;
             font-size: 15px;
             font-weight: bold;
-            background-color: #333;
-            color: white;
-            border: 2px solid #555;
+            background-color: var(--ext-bg);
+            color: var(--text-primary);
+            border: 2px solid var(--ext-border);
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -181,7 +230,8 @@
             padding: 0;
             overflow: hidden;
             border-radius: 50%;
-            background: #30343a;
+            background: var(--wheel-bg);
+            border-color: #7ca8cf;
             touch-action: none;
         }
 
@@ -194,99 +244,170 @@
         }
 
         .quality-segment {
-            fill: #3b4148;
-            stroke: #737b83;
-            stroke-width: 1;
+            fill: var(--seg-idle);
+            stroke: var(--seg-stroke);
+            stroke-width: 1.2;
             transition: fill 0.16s ease, stroke 0.16s ease;
         }
 
         .quality-segment.key-match {
-            fill: #8bdcff;
-            stroke: #c9f2ff;
-            stroke-width: 1.5;
+            fill: var(--key-match-fill);
+            stroke: var(--key-match-stroke);
+            stroke-width: 1.75;
         }
 
         .quality-segment.borrowed-chord,
         .quality-segment.major-v-option {
-            fill: #b7e1bc;
-            stroke: #71b87d;
+            fill: var(--borrowed-fill);
+            stroke: var(--borrowed-stroke);
             stroke-width: 1.5;
         }
 
         .quality-segment.selected {
-            stroke: #fff;
+            stroke: #ffffff;
             stroke-width: 3.5;
         }
 
         .quality-segment.selected.segment-major {
-            fill: #45c779;
+            fill: var(--major-fill);
         }
 
         .quality-segment.selected.segment-minor {
-            fill: #b66be0;
+            fill: var(--minor-fill);
         }
 
         .quality-segment.selected.segment-dim {
-            fill: #e8bd39;
+            fill: var(--dim-fill);
         }
 
         .quality-segment.selected.major-v-playing {
-            fill: #45c779;
-            stroke: #fff;
+            fill: var(--major-fill);
+            stroke: #ffffff;
         }
 
         .quality-segment.selected.key-match:not(.major-v-playing) {
-            stroke: #8bdcff;
+            stroke: var(--key-match-fill);
         }
 
         .quality-segment.selected.borrowed-chord,
         .quality-segment.selected.major-v-option {
-            fill: #45c779;
+            fill: var(--major-fill);
         }
 
+        /* Prominent, high-contrast curved MAJ / MIN / DIM labels */
         .quality-label {
-            fill: #fff;
-            font-size: 10px;
-            font-weight: 700;
+            fill: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
             text-anchor: middle;
             dominant-baseline: middle;
-            paint-order: stroke;
-            stroke: #20252a;
-            stroke-width: 1.5px;
+            paint-order: stroke fill;
+            stroke: #0b1624;
+            stroke-width: 2.2px;
             stroke-linejoin: round;
         }
 
         .quality-label.key-match {
-            fill: #123143;
+            fill: #082032;
+            stroke: none;
         }
 
         .quality-label.selected {
-            fill: #fff;
-            font-size: 11px;
-            font-weight: 400;
+            fill: #ffffff;
+            font-size: 12px;
+            font-weight: 900;
         }
 
         .quality-label.curved-quality-label {
-            font-size: 8px;
+            font-size: 9.5px;
         }
 
         .quality-label.selected.curved-quality-label {
-            font-size: 9px;
+            font-size: 10.5px;
         }
 
         .quality-label.borrowed-chord,
         .quality-label.major-v-option {
-            fill: #18371d;
+            fill: #12331a;
+            stroke: none;
         }
 
         .quality-label.selected.major-v-playing {
-            fill: #18371d;
+            fill: #12331a;
+            stroke: none;
         }
 
+        /* Only when MAJ is selected: dark forest green label text (including SVG textPath/tspan) */
+        .quality-label.selected.segment-major,
+        .quality-label.selected.segment-major textPath,
+        .quality-label.selected.segment-major tspan,
+        .selected.segment-major .quality-label,
+        .selected.segment-major .quality-label textPath,
+        .selected.segment-major .quality-label tspan,
+        .selected .quality-label.segment-major,
+        .selected .quality-label.segment-major textPath,
+        .selected .quality-label.segment-major tspan,
+        button.note-btn[data-active-quality="major"] .quality-label.selected,
+        button.note-btn[data-active-quality="major"] .quality-label.selected textPath,
+        button.note-btn[data-active-quality="major"] .quality-label.selected tspan,
+        [data-quality="major"].selected .quality-label,
+        [data-quality="major"].selected .quality-label textPath,
+        [data-quality="major"].selected .quality-label tspan {
+            fill: #052e16 !important;
+            stroke: #bbf7d0 !important;
+            stroke-width: 0.75px !important;
+            paint-order: stroke fill !important;
+        }
+
+        /* Keep selected MIN and DIM labels crisp against bright fills */
+        .quality-label.selected.segment-minor,
+        .quality-label.selected.segment-minor textPath,
+        .quality-label.selected.segment-minor tspan,
+        .selected.segment-minor .quality-label,
+        .selected.segment-minor .quality-label textPath,
+        .selected.segment-minor .quality-label tspan,
+        .selected .quality-label.segment-minor,
+        .selected .quality-label.segment-minor textPath,
+        .selected .quality-label.segment-minor tspan {
+            fill: #ffffff !important;
+            stroke: #2e1065 !important;
+            stroke-width: 1.5px !important;
+            paint-order: stroke fill !important;
+        }
+
+        .quality-label.selected.segment-dim,
+        .quality-label.selected.segment-dim textPath,
+        .quality-label.selected.segment-dim tspan,
+        .selected.segment-dim .quality-label,
+        .selected.segment-dim .quality-label textPath,
+        .selected.segment-dim .quality-label tspan,
+        .selected .quality-label.segment-dim,
+        .selected .quality-label.segment-dim textPath,
+        .selected .quality-label.segment-dim tspan {
+            fill: #271504 !important;
+            stroke: #fef08a !important;
+            stroke-width: 0.75px !important;
+            paint-order: stroke fill !important;
+        }
+
+        /* Muted matching center + no separate pill behind degree number */
         .note-center-background {
-            fill: #292e34;
-            stroke: #abb4bc;
-            stroke-width: 1.25;
+            fill: var(--center-default-bg);
+            stroke: #1b365d;
+            stroke-width: 1.5;
+        }
+
+        button.note-btn[data-active-quality="major"] .note-center-background {
+            fill: var(--center-major-bg);
+        }
+
+        button.note-btn[data-active-quality="minor"] .note-center-background {
+            fill: var(--center-minor-bg);
+        }
+
+        button.note-btn[data-active-quality="dim"] .note-center-background {
+            fill: var(--center-dim-bg);
         }
 
         .note-center {
@@ -294,33 +415,50 @@
             top: 50%;
             left: 50%;
             display: flex;
-            width: 40px;
-            height: 40px;
+            width: 42px;
+            height: 42px;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 2px;
+            gap: 1px;
             border-radius: 50%;
+            background: transparent;
             transform: translate(-50%, -50%);
             pointer-events: none;
         }
 
         .note-name {
+            color: var(--degree-color);
             font-size: 15px;
             line-height: 1;
             white-space: nowrap;
         }
 
+        button.note-btn[data-active-quality="major"] .note-name {
+            color: var(--note-major-color);
+        }
+
+        button.note-btn[data-active-quality="minor"] .note-name {
+            color: var(--note-minor-color);
+        }
+
+        button.note-btn[data-active-quality="dim"] .note-name {
+            color: var(--note-dim-color);
+        }
+
         button.note-btn.has-alias .note-name {
-            font-size: 10px;
+            font-size: 10.5px;
         }
 
         .note-degree {
-            color: #f0f3f5;
-            font-size: 11px;
-            font-weight: 700;
+            background: none;
+            padding: 0;
+            border-radius: 0;
+            color: var(--degree-color);
+            font-size: 12px;
+            font-weight: 800;
             line-height: 1;
-            min-height: 11px;
+            min-height: 12px;
         }
 
         button.note-btn:hover:not(.playing) {
@@ -328,14 +466,14 @@
         }
 
         button.note-btn.active:not(.playing) {
-            box-shadow: 0 0 0 1px #fff, 0 4px 6px rgba(0,0,0,0.3);
+            box-shadow: 0 0 0 1px #fff, 0 4px 6px rgba(0,0,0,0.35);
         }
 
         button.note-btn.playing {
             border-color: #fff !important;
             outline: 2px solid #fff;
-            transform: scale(0.9);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
+            transform: scale(0.92);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.65);
             transition: all 0.1s ease;
         }
 
@@ -355,13 +493,16 @@
             padding: 0 10px;
             border-radius: 10px;
             font-size: 12px;
+            background-color: var(--ext-bg);
+            border-color: var(--ext-border);
+            color: var(--text-primary);
         }
 
         button.chord-option-btn.active {
-            background: #287fa5;
-            border-color: #9be0ff;
-            color: #fff;
-            box-shadow: 0 0 10px rgba(93, 196, 240, 0.45);
+            background: var(--ext-active-bg);
+            border-color: #e0f2fe;
+            color: var(--ext-active-text);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
         }
 
         button.chord-option-btn[hidden] {
@@ -376,7 +517,7 @@
         #audioStatus {
             min-height: 2.5em;
             margin: 14px 0 0;
-            color: #bbb;
+            color: var(--text-muted);
             font-size: 12px;
             line-height: 1.3;
             text-align: center;
@@ -399,17 +540,22 @@
             margin-top: 12px;
         }
 
+        /* Studio Matte Piano & Guitar buttons */
         button.instrument-toggle {
             width: auto;
             height: 42px;
             border-radius: 12px;
             font-size: 14px;
+            background-color: var(--matte-bg);
+            border-color: var(--matte-border);
+            color: var(--matte-text);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
         }
 
         button.instrument-toggle[aria-expanded="true"] {
-            background-color: #ff9800;
-            border-color: #ffa726;
-            color: #111;
+            background-color: var(--matte-active-bg);
+            border-color: var(--matte-active-border);
+            color: var(--matte-active-text);
         }
 
         .instrument-panel {
@@ -417,9 +563,9 @@
             margin-top: 12px;
             padding: 10px;
             box-sizing: border-box;
-            border: 1px solid #4a4a4a;
+            border: 1px solid #5d84a6;
             border-radius: 12px;
-            background: #222;
+            background: #1b3044;
         }
 
         .instrument-panel[hidden] {
@@ -456,7 +602,7 @@
 
         .diagram-caption {
             margin: 8px 0 0;
-            color: #bbb;
+            color: var(--text-muted);
             font-size: 12px;
             text-align: center;
         }
@@ -467,7 +613,7 @@
             justify-content: center;
             gap: 6px 10px;
             margin: 8px 0 0;
-            color: #ddd;
+            color: var(--text-primary);
             font-size: 10px;
         }
 
@@ -516,6 +662,31 @@
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
+		
+		button.note-btn[data-active-quality="major"] svg text,
+button.note-btn[data-active-quality="major"] svg textPath,
+button.note-btn[data-active-quality="major"] svg tspan {
+    /* Only affects the label that matches the major arc if you scope it */
+}
+
+/* Broad SVG label override for selected/active major segments */
+.segment-major.selected text,
+.segment-major.selected textPath,
+.segment-major.selected tspan,
+.segment-major.active text,
+.segment-major.active textPath,
+.segment-major.active tspan,
+[data-quality="major"].selected text,
+[data-quality="major"].selected textPath,
+[data-quality="major"].selected tspan,
+[data-quality="major"][data-selected="true"] text,
+[data-quality="major"][data-selected="true"] textPath,
+[data-quality="major"][data-selected="true"] tspan {
+    fill: #052e16 !important;
+    stroke: #bbf7d0 !important;
+    stroke-width: 0.75px !important;
+    paint-order: stroke fill !important;
+}
     </style>
 </head>
 <body>
