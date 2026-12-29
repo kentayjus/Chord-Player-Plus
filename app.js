@@ -52,6 +52,11 @@ const modes = {
     major: [0, 2, 4, 5, 7, 9, 11],
     minor: [0, 2, 3, 5, 7, 8, 10]
 };
+const borrowedMajorChords = [
+    { interval: 3, degree: 'b3', scaleDegreeIndex: 2 },
+    { interval: 8, degree: 'b6', scaleDegreeIndex: 5 },
+    { interval: 10, degree: 'b7', scaleDegreeIndex: 6 }
+];
 const guitarTuning = [64, 59, 55, 50, 45, 40];
 const guitarStringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
 const guitarFretLimit = 17;
@@ -100,6 +105,9 @@ function getScaleContext() {
     const qualities = {};
     const scalePitches = [];
     const scaleLetterNotes = {};
+    const borrowedPitches = modeSelect.value === 'major'
+        ? borrowedMajorChords.map(chord => (tonicPitch + chord.interval) % 12)
+        : [];
     function spellPitch(letter, pitch) {
         const semitones = (pitch - naturalPitchClasses[letter] + 12) % 12;
         const alteration = semitones > 6 ? semitones - 12 : semitones;
@@ -136,7 +144,18 @@ function getScaleContext() {
         else if (alteration === 11) degrees[pitch] = `b${scaleNote.degree}`;
     }
 
-    return { names, degrees, qualities, scalePitches, tonicPitch };
+    if (modeSelect.value === 'major') {
+        borrowedMajorChords.forEach(chord => {
+            const pitch = (tonicPitch + chord.interval) % 12;
+            if (scalePitches.includes(pitch)) return;
+            const letter = letterNames[(startingLetter + chord.scaleDegreeIndex) % letterNames.length];
+            names[pitch] = naturalNoteNames[pitch] ?? spellPitch(letter, pitch);
+            degrees[pitch] = chord.degree;
+            qualities[pitch] = 'major';
+        });
+    }
+
+    return { names, degrees, qualities, scalePitches, borrowedPitches, tonicPitch };
 }
 
 function matchSelectedQualityToKey() {
@@ -172,7 +191,7 @@ function getNoteName(midiNote) {
 }
 
 function updateNoteButtonLabels() {
-    const { names, degrees, qualities, scalePitches, tonicPitch } = getScaleContext();
+    const { names, degrees, qualities, scalePitches, borrowedPitches, tonicPitch } = getScaleContext();
     const scalePitchSet = new Set(scalePitches);
     const buttonsByPitch = new Map(noteButtons.map(button => [noteOffsets[button.dataset.note], button]));
     noteButtons.forEach(button => {
@@ -194,7 +213,9 @@ function updateNoteButtonLabels() {
 
     const chromaticPitches = Array.from({ length: 12 }, (_, offset) => (tonicPitch + offset) % 12)
         .filter(pitch => !scalePitchSet.has(pitch));
-    [...scalePitches, ...chromaticPitches].forEach(pitch => {
+    const prioritizedPitches = borrowedPitches.filter(pitch => !scalePitchSet.has(pitch));
+    const prioritizedPitchSet = new Set(prioritizedPitches);
+    [...scalePitches, ...prioritizedPitches, ...chromaticPitches.filter(pitch => !prioritizedPitchSet.has(pitch))].forEach(pitch => {
         const button = buttonsByPitch.get(pitch);
         if (button) noteGrid.append(button);
     });
