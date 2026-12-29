@@ -19,13 +19,13 @@
         }
 
         .container {
-            width: min(340px, calc(100vw - 32px));
+            width: min(410px, calc(100vw - 32px));
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             align-items: center;
             background-color: #2a2a2a;
-            padding: 15px 12px; /* Decreased container padding */
+            padding: 15px 16px;
             border-radius: 30px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
         }
@@ -160,15 +160,15 @@
         .note-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
+            gap: 10px;
             justify-items: center;
             width: 100%;
         }
 
         button.note-btn {
             position: relative;
-            width: 88px;
-            height: 88px;
+            width: 100px;
+            height: 100px;
             padding: 0;
             overflow: hidden;
             border-radius: 50%;
@@ -277,8 +277,8 @@
             top: 50%;
             left: 50%;
             display: flex;
-            width: 34px;
-            height: 34px;
+            width: 40px;
+            height: 40px;
             flex-direction: column;
             align-items: center;
             justify-content: center;
@@ -289,13 +289,13 @@
         }
 
         .note-name {
-            font-size: 14px;
+            font-size: 15px;
             line-height: 1;
             white-space: nowrap;
         }
 
         button.note-btn.has-alias .note-name {
-            font-size: 9px;
+            font-size: 10px;
         }
 
         .note-degree {
@@ -476,6 +476,24 @@
             white-space: pre;
         }
 
+        @media (max-width: 420px) {
+            button.note-btn {
+                width: 96px;
+                height: 96px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .note-grid {
+                gap: 8px;
+            }
+
+            button.note-btn {
+                width: 88px;
+                height: 88px;
+            }
+        }
+
         @media (max-width: 310px) {
             .note-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -583,6 +601,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v15"></script>
+    <script src="app.js?v=chord-app-v16"></script>
 </body>
 </html>

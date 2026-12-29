@@ -169,9 +169,9 @@ function createNoteQualitySegments(button) {
     svg.classList.add('note-quality-map');
 
     const definitions = [
-        { quality: 'major', label: 'MAJ', start: -150, end: -30 },
-        { quality: 'minor', label: 'MIN', start: -30, end: 90 },
-        { quality: 'dim', label: 'DIM', start: 90, end: 210 }
+        { quality: 'major', label: 'MAJ', start: 150, end: 270 },
+        { quality: 'minor', label: 'MIN', start: 270, end: 390 },
+        { quality: 'dim', label: 'DIM', start: 30, end: 150 }
     ];
     const center = 36;
     const radius = 34;
@@ -398,7 +398,7 @@ function updateNoteButtonLabels() {
             label.classList.toggle('key-match', isRecommended);
         });
         const qualityLabel = matchKeyToggle.checked && quality ? `, ${quality} is the key-matched chord` : '';
-        button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}. Tap the upper segment for major, lower-left for diminished, or lower-right for minor${qualityLabel}. Keyboard: up for major, left for diminished, right for minor.`);
+        button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}. Tap the upper-left segment for major, upper-right for minor, or bottom segment for diminished${qualityLabel}. Keyboard: left or up for major, right for minor, down for diminished.`);
     });
     updateSelectedSegment();
 
@@ -711,9 +711,9 @@ function selectNoteButton(button, quality) {
 function qualityAtNotePosition(button, event) {
     const keyQuality = getScaleContext().qualities[noteOffsets[button.dataset.note]];
     if (event.type === 'keydown') {
-        if (event.key === 'ArrowUp') return 'major';
-        if (event.key === 'ArrowLeft') return 'dim';
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') return 'major';
         if (event.key === 'ArrowRight') return 'minor';
+        if (event.key === 'ArrowDown') return 'dim';
     }
     if (event.type !== 'pointerdown') {
         return matchKeyToggle.checked && keyQuality ? keyQuality : 'major';
@@ -727,8 +727,8 @@ function qualityAtNotePosition(button, event) {
     }
 
     const angle = Math.atan2(y, x) * 180 / Math.PI;
-    if (angle >= -150 && angle < -30) return 'major';
-    if (angle >= -30 && angle < 90) return 'minor';
+    if (angle >= 150 || angle < -90) return 'major';
+    if (angle >= -90 && angle < 30) return 'minor';
     return 'dim';
 }
 
@@ -1042,7 +1042,7 @@ function bindButton(button) {
 
     button.addEventListener('keydown', event => {
         const isQualityArrow = button.classList.contains('note-btn')
-            && ['ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key);
+            && ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(event.key);
         if ((event.key === ' ' || event.key === 'Enter' || isQualityArrow) && !event.repeat) {
             event.preventDefault();
             beginPress(button, 'keyboard', event);
@@ -1050,7 +1050,7 @@ function bindButton(button) {
     });
     button.addEventListener('keyup', event => {
         if (event.key === ' ' || event.key === 'Enter'
-            || ['ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+            || ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].includes(event.key)) {
             endPress('keyboard');
         }
     });
