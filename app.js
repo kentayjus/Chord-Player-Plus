@@ -6,6 +6,7 @@ const sustainToggle = document.querySelector('#sustainToggle');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
 const matchKeyToggle = document.querySelector('#matchKeyToggle');
+const majorVButton = document.querySelector('[data-quality="majorV"]');
 const audioStatus = document.querySelector('#audioStatus');
 const chordNotesDisplay = document.querySelector('#chordNotes');
 const pianoToggle = document.querySelector('#pianoToggle');
@@ -17,6 +18,7 @@ const guitarDiagram = document.querySelector('#guitarDiagram');
 const guitarTabs = document.querySelector('#guitarTabs');
 const intervals = {
     major: [0, 4, 7],
+    majorV: [0, 4, 7],
     minor: [0, 3, 7],
     dim: [0, 3, 6],
     sus4: [0, 5, 7],
@@ -24,6 +26,7 @@ const intervals = {
 };
 const qualityNames = {
     major: 'major',
+    majorV: 'major V',
     minor: 'minor',
     dim: 'diminished',
     sus4: 'sus4',
@@ -144,6 +147,20 @@ function matchSelectedQualityToKey() {
     selectedQuality = quality;
     setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === quality));
     return true;
+}
+
+function updateMajorVOption() {
+    const available = modeSelect.value === 'minor' && matchKeyToggle.checked;
+    majorVButton.hidden = !available;
+    const selectedDegree = selectedNote
+        ? getScaleContext().degrees[noteOffsets[selectedNote]]
+        : null;
+    majorVButton.disabled = !available || selectedDegree !== '5';
+
+    if (!available && selectedQuality === 'majorV') {
+        selectedQuality = 'major';
+        setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === 'major'));
+    }
 }
 
 function getPitchName(pitch) {
@@ -386,6 +403,7 @@ function selectButton(button) {
         setSelection(noteButtons, button);
     }
 
+    updateMajorVOption();
     updateStatusForSelection();
     updateChordDisplay();
     updatePlayback();
@@ -591,17 +609,22 @@ function beginPress(button, pointerId) {
     const stopSustaining = sustainToggle.checked
         && sustained
         && button.classList.contains('active');
+    if (stopSustaining) {
+        pressed.set(pointerId, button);
+        button.classList.add('playing');
+        sustained = false;
+        updateStatusForSelection();
+        updatePlayback();
+        return;
+    }
+
     selectButton(button);
     pressed.set(pointerId, button);
     button.classList.add('playing');
 
     if (sustainToggle.checked) {
-        sustained = !stopSustaining && Boolean(selectedNote);
+        sustained = Boolean(selectedNote);
         updateStatusForSelection();
-        if (stopSustaining) {
-            updatePlayback();
-            return;
-        }
     } else {
         sustained = false;
     }
@@ -663,12 +686,14 @@ qualityButtons.forEach(button => {
 });
 noteButtons.forEach(bindButton);
 setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === selectedQuality));
+updateMajorVOption();
 updateNoteButtonLabels();
 updateChordDisplay();
 updateStatusForSelection();
 
 keySelect.addEventListener('change', () => {
     matchSelectedQualityToKey();
+    updateMajorVOption();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
@@ -676,6 +701,7 @@ keySelect.addEventListener('change', () => {
 });
 modeSelect.addEventListener('change', () => {
     matchSelectedQualityToKey();
+    updateMajorVOption();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
@@ -688,6 +714,7 @@ sustainToggle.addEventListener('change', () => {
 });
 matchKeyToggle.addEventListener('change', () => {
     matchSelectedQualityToKey();
+    updateMajorVOption();
     updateChordDisplay();
     updateStatusForSelection();
     updatePlayback();

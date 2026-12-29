@@ -148,6 +148,16 @@
             font-size: 12px;
         }
 
+        button.quality-btn[hidden] {
+            display: none;
+        }
+
+        button.quality-btn:disabled {
+            filter: grayscale(0.8);
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
         /* Base Circular Buttons styling */
         button {
             width: 55px;  /* Slightly smaller buttons to fit tighter gaps */
@@ -171,7 +181,8 @@
             filter: brightness(1.12);
         }
 
-        button.quality-btn[data-quality="major"] {
+        button.quality-btn[data-quality="major"],
+        button.quality-btn[data-quality="majorV"] {
             background-color: #287a30;
             border-color: #4b9c53;
             color: #fff;
@@ -189,7 +200,8 @@
             color: #211;
         }
 
-        button.quality-btn.active[data-quality="major"] {
+        button.quality-btn.active[data-quality="major"],
+        button.quality-btn.active[data-quality="majorV"] {
             background-color: #1b5e20 !important;
             border-color: #81c784 !important;
             color: #fff !important;
@@ -496,6 +508,7 @@
                 <button class="quality-btn active" data-quality="major">Maj</button>
                 <button class="quality-btn" data-quality="minor">Min</button>
                 <button class="quality-btn" data-quality="dim">Dim</button>
+                <button class="quality-btn" data-quality="majorV" aria-label="Major V chord for the fifth scale degree" title="Major chord on scale degree five" hidden disabled>Maj V</button>
                 <button class="quality-btn" data-quality="sus4">sus4</button>
                 <button class="quality-btn" data-quality="sus2">sus2</button>
             </div>
@@ -525,6 +538,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a key, then hold either button to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v7"></script>
+    <script src="app.js?v=chord-app-v8"></script>
 </body>
 </html>
