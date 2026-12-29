@@ -489,7 +489,7 @@ function renderPiano() {
         const noteName = formatMidiNote(key.midi);
         const isChordTone = highlighted.has(key.midi % 12);
         const isAddedNote = pianoAddedNotes.has(key.midi);
-        const fill = isAddedNote ? '#60c7ff' : (isChordTone ? '#ffb52e' : '#f6f4ee');
+        const fill = isChordTone ? '#ffb52e' : '#f6f4ee';
         const ariaLabel = isAddedNote
             ? `Added note ${noteName}, tap to remove`
             : (exactChordNotes.has(key.midi)
@@ -505,7 +505,7 @@ function renderPiano() {
         const noteName = formatMidiNote(midi);
         const isChordTone = highlighted.has(midi % 12);
         const isAddedNote = pianoAddedNotes.has(midi);
-        const fill = isAddedNote ? '#60c7ff' : (isChordTone ? '#ff9800' : '#171717');
+        const fill = isChordTone ? '#ff9800' : '#171717';
         const ariaLabel = isAddedNote
             ? `Added note ${noteName}, tap to remove`
             : (exactChordNotes.has(midi)
@@ -515,7 +515,7 @@ function renderPiano() {
         return `<g class="piano-key black-key" role="button" tabindex="0" data-midi="${midi}" aria-pressed="${isAddedNote || exactChordNotes.has(midi)}" aria-label="${ariaLabel}"><title>${noteName}</title><rect x="${x}" y="0" width="${blackWidth}" height="58" rx="2" fill="${fill}" stroke="#111"/><text x="${x + blackWidth / 2}" y="51" fill="#fff" font-size="6" text-anchor="middle">${noteName}</text></g>`;
     }).join('');
 
-    pianoDiagram.innerHTML = `<svg role="group" aria-label="Playable two-octave piano keyboard. Chord tones are highlighted orange; added notes are blue." width="${whiteKeys.length * whiteWidth}" height="${keyboardHeight}" viewBox="0 0 ${whiteKeys.length * whiteWidth} ${keyboardHeight}">${whiteKeySvg}${blackKeySvg}</svg>`;
+    pianoDiagram.innerHTML = `<svg role="group" aria-label="Playable two-octave piano keyboard. Chord tones are highlighted; tap keys to add notes." width="${whiteKeys.length * whiteWidth}" height="${keyboardHeight}" viewBox="0 0 ${whiteKeys.length * whiteWidth} ${keyboardHeight}">${whiteKeySvg}${blackKeySvg}</svg>`;
 }
 
 function togglePianoNote(midiNote, restoreFocus = false) {
