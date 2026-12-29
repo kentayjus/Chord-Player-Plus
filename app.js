@@ -170,6 +170,8 @@ function createNoteQualitySegments(button) {
     svg.setAttribute('viewBox', '0 0 72 72');
     svg.setAttribute('aria-hidden', 'true');
     svg.classList.add('note-quality-map');
+    const defs = document.createElementNS(svgNamespace, 'defs');
+    svg.append(defs);
 
     const definitions = [
         { quality: 'major', label: 'MAJ', start: 150, end: 270 },
@@ -178,11 +180,11 @@ function createNoteQualitySegments(button) {
     ];
     const center = 36;
     const radius = 34;
-    const pointAt = angle => {
+    const pointAt = (angle, pointRadius = radius) => {
         const radians = angle * Math.PI / 180;
         return {
-            x: center + radius * Math.cos(radians),
-            y: center + radius * Math.sin(radians)
+            x: center + pointRadius * Math.cos(radians),
+            y: center + pointRadius * Math.sin(radians)
         };
     };
 
@@ -195,13 +197,33 @@ function createNoteQualitySegments(button) {
         path.classList.add('quality-segment', `segment-${definition.quality}`);
         svg.append(path);
 
-        const middle = pointAt((definition.start + definition.end) / 2);
         const label = document.createElementNS(svgNamespace, 'text');
-        label.setAttribute('x', String(center + (middle.x - center) * 0.84));
-        label.setAttribute('y', String(center + (middle.y - center) * 0.84));
-        label.textContent = definition.label;
         label.dataset.quality = definition.quality;
         label.classList.add('quality-label');
+
+        if (definition.quality === 'major' || definition.quality === 'minor') {
+            const labelRadius = 27;
+            const labelStart = pointAt(definition.start, labelRadius);
+            const labelEnd = pointAt(definition.end, labelRadius);
+            const pathId = `quality-label-${button.dataset.note.replace(/[^a-zA-Z0-9_-]/g, '-')}-${definition.quality}`;
+            const labelPath = document.createElementNS(svgNamespace, 'path');
+            labelPath.setAttribute('id', pathId);
+            labelPath.setAttribute('d', `M ${labelStart.x} ${labelStart.y} A ${labelRadius} ${labelRadius} 0 0 1 ${labelEnd.x} ${labelEnd.y}`);
+            defs.append(labelPath);
+
+            const textPath = document.createElementNS(svgNamespace, 'textPath');
+            textPath.setAttribute('href', `#${pathId}`);
+            textPath.setAttribute('startOffset', '50%');
+            textPath.textContent = definition.label;
+            label.classList.add('curved-quality-label');
+            label.append(textPath);
+        } else {
+            const middle = pointAt((definition.start + definition.end) / 2);
+            label.setAttribute('x', String(center + (middle.x - center) * 0.84));
+            label.setAttribute('y', String(center + (middle.y - center) * 0.84));
+            label.textContent = definition.label;
+        }
+
         svg.append(label);
     });
 
