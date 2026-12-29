@@ -2,6 +2,7 @@ const chordOptionButtons = [...document.querySelectorAll('.chord-option-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
 const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
+const octaveSelect = document.querySelector('#octaveSelect');
 const arpeggioToggle = document.querySelector('#arpeggioToggle');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
@@ -24,6 +25,7 @@ const intervals = {
     sus2: [0, 2, 7]
 };
 const ARPEGGIO_BPM = 93;
+const DEFAULT_INSTRUMENT_OCTAVE = 4;
 const chordLetterSteps = {
     major: [0, 2, 4],
     majorV: [0, 2, 4],
@@ -78,6 +80,7 @@ const guitarFretLimit = 17;
 let selectedQuality = 'major';
 let selectedNote = null;
 let selectedChordOption = null;
+let playbackOctave = DEFAULT_INSTRUMENT_OCTAVE;
 let sustained = false;
 let layers = [];
 let audioReadyPromise = null;
@@ -247,8 +250,34 @@ function updateSelectedSegment(button = noteButtons.find(item => item.dataset.no
 function getChordMidiNotes() {
     const chordIntervals = getSelectedChordIntervals();
     if (!chordIntervals.length) return [];
-    const rootMidi = 60 + noteOffsets[selectedNote];
+    const rootMidi = getSelectedRootMidi();
     return chordIntervals.map(interval => rootMidi + interval);
+}
+
+function getSelectedRootMidi() {
+    return (playbackOctave + 1) * 12 + noteOffsets[selectedNote];
+}
+
+function setPlaybackOctave(value, refresh = true) {
+    const nextOctave = Number(value);
+    if (!Number.isInteger(nextOctave) || nextOctave < 1 || nextOctave > 6) {
+        updateStatus('Choose a playback octave from 1 to 6.');
+        return;
+    }
+
+    const semitoneShift = (nextOctave - playbackOctave) * 12;
+    if (semitoneShift) {
+        const shiftedNotes = [...pianoAddedNotes].map(note => note + semitoneShift);
+        pianoAddedNotes.clear();
+        shiftedNotes.forEach(note => pianoAddedNotes.add(note));
+    }
+    playbackOctave = nextOctave;
+    octaveSelect.value = String(nextOctave);
+    if (!refresh) return;
+
+    updateChordDisplay();
+    updateStatusForSelection();
+    updatePlayback();
 }
 
 function formatMidiNote(midiNote) {
@@ -444,7 +473,7 @@ function renderPiano() {
     const whiteKeys = [];
     let whiteIndex = 0;
 
-    for (let octave = 3; octave <= 4; octave++) {
+    for (let octave = playbackOctave - 1; octave <= playbackOctave; octave++) {
         whiteNotes.forEach(note => {
             whiteKeys.push({
                 note,
@@ -584,7 +613,7 @@ function renderGuitar() {
         return;
     }
 
-    const rootMidi = 60 + noteOffsets[selectedNote];
+    const rootMidi = getSelectedRootMidi();
     const chordIntervals = getSelectedChordIntervals();
     const voicings = [
         { name: 'Lower voicing', minFret: 0, maxFret: 5, color: '#f5f5f5' },
@@ -905,11 +934,11 @@ function updatePlayback() {
     }
 
     const addedNoteKey = [...pianoAddedNotes].sort((a, b) => a - b).join(',');
-    const chordKey = `${selectedNote}:${selectedQuality}:${selectedChordOption ?? 'triad'}:${addedNoteKey}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
+    const chordKey = `${selectedNote}:${selectedQuality}:${selectedChordOption ?? 'triad'}:${playbackOctave}:${addedNoteKey}:${arpeggioToggle.checked ? 'arpeggio' : 'chord'}`;
     if (chordKey === activeChordKey) return;
 
     releaseChord();
-    const rootMidi = 60 + noteOffsets[selectedNote];
+    const rootMidi = getSelectedRootMidi();
     const chordIntervals = getSelectedChordIntervals();
 
     if (arpeggioToggle.checked) {
@@ -1093,6 +1122,7 @@ keySelect.addEventListener('change', () => {
     updateStatusForSelection();
     updatePlayback();
 });
+octaveSelect.addEventListener('change', () => setPlaybackOctave(octaveSelect.value));
 modeSelect.addEventListener('change', () => {
     matchSelectedQualityToKey();
     normalizeMajorVSelection();
@@ -1134,12 +1164,15 @@ if (window.Tone) layers = createLayers();
 else updateStatus('Audio library failed to load. Check your connection and reload.');
 
 instrumentSelect.addEventListener('change', () => {
+    setPlaybackOctave(DEFAULT_INSTRUMENT_OCTAVE, false);
     releaseChord();
     layers.forEach(layer => {
         layer.player.dispose();
         layer.effects.forEach(effect => effect.dispose());
     });
     layers = createLayers();
+    updateChordDisplay();
+    updateStatusForSelection();
     updatePlayback();
 });
 

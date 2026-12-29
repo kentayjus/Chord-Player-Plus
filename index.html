@@ -44,9 +44,18 @@
             width: 100%;
         }
 
-        .instrument-row select {
-            flex: 1;
+        .instrument-row #instrumentSelect {
+            flex: 1 1 0;
+            max-width: 190px;
             min-width: 0;
+        }
+
+        .instrument-row #octaveSelect {
+            flex: 0 0 42px;
+            width: 42px;
+            min-width: 42px;
+            padding: 8px 5px;
+            text-align: center;
         }
 
         .playback-switches {
@@ -518,6 +527,14 @@
                     <option value="orchestraBass" selected>Full Mix</option>
                     <option value="bassBoost">Bass-Boosted Synth</option>
                 </select>
+                <select id="octaveSelect" aria-label="Playback octave" title="Playback octave">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4" selected>4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                </select>
                 <div class="playback-switches">
                     <label class="switch-option">
                         <input type="checkbox" id="matchKeyToggle" role="switch" checked>
@@ -601,6 +618,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v16"></script>
+    <script src="app.js?v=chord-app-v17"></script>
 </body>
 </html>
