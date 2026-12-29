@@ -1,5 +1,6 @@
 const qualityButtons = [...document.querySelectorAll('.quality-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
+const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
@@ -72,6 +73,8 @@ function getScaleContext() {
     const preferFlats = flatKeys.has(tonicName);
     const names = {};
     const degrees = {};
+    const qualities = {};
+    const scalePitches = [];
     function spellPitch(letter, pitch) {
         const semitones = (pitch - naturalPitchClasses[letter] + 12) % 12;
         const alteration = semitones > 6 ? semitones - 12 : semitones;
@@ -83,6 +86,17 @@ function getScaleContext() {
         const letter = letterNames[(startingLetter + index) % letterNames.length];
         names[pitch] = spellPitch(letter, pitch);
         degrees[pitch] = String(index + 1);
+        scalePitches.push(pitch);
+
+        const thirdIndex = (index + 2) % scaleIntervals.length;
+        const fifthIndex = (index + 4) % scaleIntervals.length;
+        const thirdInterval = scaleIntervals[thirdIndex] + (thirdIndex <= index ? 12 : 0);
+        const fifthInterval = scaleIntervals[fifthIndex] + (fifthIndex <= index ? 12 : 0);
+        const thirdDistance = thirdInterval - interval;
+        const fifthDistance = fifthInterval - interval;
+        if (thirdDistance === 4 && fifthDistance === 7) qualities[pitch] = 'major';
+        else if (thirdDistance === 3 && fifthDistance === 7) qualities[pitch] = 'minor';
+        else if (thirdDistance === 3 && fifthDistance === 6) qualities[pitch] = 'dim';
     });
 
     for (let pitch = 0; pitch < 12; pitch++) {
@@ -113,7 +127,7 @@ function getScaleContext() {
         if (!names[pitch]) names[pitch] = pitchNames[pitch];
     }
 
-    return { names, degrees };
+    return { names, degrees, qualities, scalePitches, tonicPitch };
 }
 
 function getPitchName(pitch) {
@@ -125,14 +139,27 @@ function getNoteName(midiNote) {
 }
 
 function updateNoteButtonLabels() {
-    const { names, degrees } = getScaleContext();
+    const { names, degrees, qualities, scalePitches, tonicPitch } = getScaleContext();
+    const buttonsByPitch = new Map(noteButtons.map(button => [noteOffsets[button.dataset.note], button]));
     noteButtons.forEach(button => {
         const pitch = noteOffsets[button.dataset.note];
         const name = names[pitch];
         const degree = degrees[pitch];
-        button.querySelector('.note-name').textContent = name;
+        const quality = qualities[pitch];
+        const buttonName = quality && quality !== 'major' ? name.toLowerCase() : name;
+        button.querySelector('.note-name').textContent = buttonName;
         button.querySelector('.note-degree').textContent = degree;
-        button.setAttribute('aria-label', `${name}, scale degree ${degree}`);
+        button.classList.remove('quality-major', 'quality-minor', 'quality-dim');
+        if (quality) button.classList.add(`quality-${quality}`);
+        button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}${quality ? `, ${quality} chord` : ''}`);
+    });
+
+    const scalePitchSet = new Set(scalePitches);
+    const chromaticPitches = Array.from({ length: 12 }, (_, offset) => (tonicPitch + offset) % 12)
+        .filter(pitch => !scalePitchSet.has(pitch));
+    [...scalePitches, ...chromaticPitches].forEach(pitch => {
+        const button = buttonsByPitch.get(pitch);
+        if (button) noteGrid.append(button);
     });
 }
 
