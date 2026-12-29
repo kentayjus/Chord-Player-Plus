@@ -16,7 +16,16 @@ const guitarTabs = document.querySelector('#guitarTabs');
 const intervals = {
     major: [0, 4, 7],
     minor: [0, 3, 7],
-    dim: [0, 3, 6]
+    dim: [0, 3, 6],
+    sus4: [0, 5, 7],
+    sus2: [0, 2, 7]
+};
+const qualityNames = {
+    major: 'major',
+    minor: 'minor',
+    dim: 'diminished',
+    sus4: 'sus4',
+    sus2: 'sus2'
 };
 const noteOffsets = {
     C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5,
@@ -28,14 +37,9 @@ const naturalPitchClasses = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const letterNames = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const modes = {
     major: [0, 2, 4, 5, 7, 9, 11],
-    dorian: [0, 2, 3, 5, 7, 9, 10],
-    phrygian: [0, 1, 3, 5, 7, 8, 10],
-    lydian: [0, 2, 4, 6, 7, 9, 11],
-    mixolydian: [0, 2, 4, 5, 7, 9, 10],
-    minor: [0, 2, 3, 5, 7, 8, 10],
-    locrian: [0, 1, 3, 5, 6, 8, 10]
+    minor: [0, 2, 3, 5, 7, 8, 10]
 };
-const flatKeys = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb']);
+const flatKeys = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db']);
 const guitarTuning = [64, 59, 55, 50, 45, 40];
 const guitarStringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
 
@@ -172,7 +176,7 @@ function updateChordDisplay() {
         return;
     }
 
-    const qualityName = selectedQuality === 'dim' ? 'diminished' : selectedQuality;
+    const qualityName = qualityNames[selectedQuality];
     chordNotesDisplay.textContent = `${getPitchName(noteOffsets[selectedNote])} ${qualityName}: ${midiNotes.map(getNoteName).join(' · ')}`;
     if (!pianoPanel.hidden) renderPiano();
     if (!guitarPanel.hidden) renderGuitar();
@@ -321,7 +325,7 @@ function updateStatusForSelection() {
         return;
     }
 
-    const qualityName = selectedQuality === 'dim' ? 'diminished' : selectedQuality;
+    const qualityName = qualityNames[selectedQuality];
     updateStatus(`Hold a button to play ${getPitchName(noteOffsets[selectedNote])} ${qualityName}.`);
 }
 

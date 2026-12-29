@@ -63,12 +63,18 @@
             outline: none;
         }
 
-        /* Quality Selector Row */
         .quality-grid {
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            gap: 6px;
+            width: 64px;
+        }
+
+        button.quality-btn {
             width: 100%;
-            margin-bottom: 20px; /* Decreased margin */
+            height: 40px;
+            border-radius: 12px;
+            font-size: 12px;
         }
 
         /* Base Circular Buttons styling */
@@ -121,11 +127,36 @@
             z-index: 2;
         }
 
-        /* --- NOTE GRID (3 Columns x 4 Rows) --- */
+        button.quality-btn.active[data-quality="sus2"] {
+            background-color: #1565c0 !important;
+            border-color: #90caf9 !important;
+            color: #fff !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 12px rgba(33, 150, 243, 0.6);
+            z-index: 2;
+        }
+
+        button.quality-btn.active[data-quality="sus4"] {
+            background-color: #00897b !important;
+            border-color: #80cbc4 !important;
+            color: #fff !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 12px rgba(0, 150, 136, 0.6);
+            z-index: 2;
+        }
+
+        .play-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 64px;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+
         .note-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr); /* 3 columns */
-            gap: 10px; /* Decreased padding/gap between buttons */
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
             justify-items: center;
             width: 100%;
         }
@@ -299,41 +330,37 @@
                         <option value="B">B</option>
                     </select>
                 </label>
-                <label>Mode
+                <label>Scale
                     <select id="modeSelect">
                         <option value="major">Major</option>
-                        <option value="dorian">Dorian</option>
-                        <option value="phrygian">Phrygian</option>
-                        <option value="lydian">Lydian</option>
-                        <option value="mixolydian">Mixolydian</option>
                         <option value="minor">Minor</option>
-                        <option value="locrian">Locrian</option>
                     </select>
                 </label>
             </div>
         </div>
 
-        <!-- Chord Quality Mode Selectors (Top Row) -->
-        <div class="quality-grid">
-            <button class="quality-btn active" data-quality="major">Maj</button>
-            <button class="quality-btn" data-quality="minor">Min</button>
-            <button class="quality-btn" data-quality="dim">Dim</button>
-        </div>
-
-        <!-- Note Buttons Grid (3x4) -->
-        <div class="note-grid">
-            <button class="note-btn" data-note="C" aria-label="C"><span class="note-name">C</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="C#" aria-label="C sharp"><span class="note-name">C#</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="D" aria-label="D"><span class="note-name">D</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="D#" aria-label="D sharp"><span class="note-name">D#</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="E" aria-label="E"><span class="note-name">E</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="F" aria-label="F"><span class="note-name">F</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="F#" aria-label="F sharp"><span class="note-name">F#</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="G" aria-label="G"><span class="note-name">G</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="G#" aria-label="G sharp"><span class="note-name">G#</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="A" aria-label="A"><span class="note-name">A</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="A#" aria-label="A sharp"><span class="note-name">A#</span><span class="note-degree"></span></button>
-            <button class="note-btn" data-note="B" aria-label="B"><span class="note-name">B</span><span class="note-degree"></span></button>
+        <div class="play-layout">
+            <div class="note-grid">
+                <button class="note-btn" data-note="C" aria-label="C"><span class="note-name">C</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="C#" aria-label="C sharp"><span class="note-name">C#</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="D" aria-label="D"><span class="note-name">D</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="D#" aria-label="D sharp"><span class="note-name">D#</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="E" aria-label="E"><span class="note-name">E</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="F" aria-label="F"><span class="note-name">F</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="F#" aria-label="F sharp"><span class="note-name">F#</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="G" aria-label="G"><span class="note-name">G</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="G#" aria-label="G sharp"><span class="note-name">G#</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="A" aria-label="A"><span class="note-name">A</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="A#" aria-label="A sharp"><span class="note-name">A#</span><span class="note-degree"></span></button>
+                <button class="note-btn" data-note="B" aria-label="B"><span class="note-name">B</span><span class="note-degree"></span></button>
+            </div>
+            <div class="quality-grid" role="group" aria-label="Chord quality">
+                <button class="quality-btn active" data-quality="major">Maj</button>
+                <button class="quality-btn" data-quality="minor">Min</button>
+                <button class="quality-btn" data-quality="dim">Dim</button>
+                <button class="quality-btn" data-quality="sus4">sus4</button>
+                <button class="quality-btn" data-quality="sus2">sus2</button>
+            </div>
         </div>
         <p id="chordNotes" aria-live="polite">Choose a key and chord quality to see the notes.</p>
         <div class="instrument-buttons">
@@ -352,6 +379,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a key, then hold either button to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v4"></script>
+    <script src="app.js?v=chord-app-v5"></script>
 </body>
 </html>
