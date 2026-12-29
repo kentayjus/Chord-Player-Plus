@@ -173,8 +173,8 @@
 
         button.note-btn {
             position: relative;
-            width: 80px;
-            height: 80px;
+            width: 88px;
+            height: 88px;
             padding: 0;
             overflow: hidden;
             border-radius: 50%;
@@ -205,8 +205,8 @@
 
         .quality-segment.borrowed-chord,
         .quality-segment.major-v-option {
-            fill: #fff0ae;
-            stroke: #d7bd58;
+            fill: #b7e1bc;
+            stroke: #71b87d;
             stroke-width: 1.5;
         }
 
@@ -228,7 +228,7 @@
         }
 
         .quality-segment.selected.major-v-playing {
-            fill: #fff0ae;
+            fill: #45c779;
             stroke: #fff;
         }
 
@@ -238,7 +238,7 @@
 
         .quality-segment.selected.borrowed-chord,
         .quality-segment.selected.major-v-option {
-            fill: #fff0ae;
+            fill: #45c779;
         }
 
         .quality-label {
@@ -265,11 +265,11 @@
 
         .quality-label.borrowed-chord,
         .quality-label.major-v-option {
-            fill: #55430e;
+            fill: #18371d;
         }
 
         .quality-label.selected.major-v-playing {
-            fill: #55430e;
+            fill: #18371d;
         }
 
         .note-center-background {
@@ -463,6 +463,12 @@
             font: 13px/1.35 Consolas, monospace;
             white-space: pre;
         }
+
+        @media (max-width: 310px) {
+            .note-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
     </style>
 </head>
 <body>
@@ -569,6 +575,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v12"></script>
+    <script src="app.js?v=chord-app-v13"></script>
 </body>
 </html>

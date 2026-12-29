@@ -24,6 +24,7 @@ const intervals = {
     sus4: [0, 5, 7],
     sus2: [0, 2, 7]
 };
+const ARPEGGIO_BPM = 93;
 const chordLetterSteps = {
     major: [0, 2, 4],
     majorV: [0, 2, 4],
@@ -153,14 +154,26 @@ function updateSelectedSegment(button = noteButtons.find(item => item.dataset.no
     const selectedSegment = selectedQuality === 'majorV'
         ? 'major'
         : (['major', 'minor', 'dim'].includes(selectedQuality) ? selectedQuality : null);
-    button?.querySelectorAll('.quality-segment').forEach(segment => {
-        const isSelected = segment.dataset.quality === selectedSegment;
-        const isMajorV = isSelected && selectedQuality === 'majorV';
-        segment.classList.toggle('selected', isSelected);
-        segment.classList.toggle('major-v-playing', isMajorV);
-        const label = button.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
-        label.classList.toggle('selected', isSelected);
-        label.classList.toggle('major-v-playing', isMajorV);
+    noteButtons.forEach(noteButton => {
+        const isSelectedNote = noteButton === button;
+        noteButton.querySelectorAll('.quality-segment').forEach(segment => {
+            const isSelected = isSelectedNote && segment.dataset.quality === selectedSegment;
+            const isMajorV = isSelected && selectedQuality === 'majorV';
+            const isBorrowedChord = isSelected
+                && selectedQuality === 'major'
+                && noteButton.classList.contains('borrowed-root')
+                && segment.dataset.quality === 'major';
+            const isMajorVOption = isMajorV && segment.dataset.quality === 'major';
+            segment.classList.toggle('selected', isSelected);
+            segment.classList.toggle('major-v-playing', isMajorV);
+            segment.classList.toggle('borrowed-chord', isBorrowedChord);
+            segment.classList.toggle('major-v-option', isMajorVOption);
+            const label = noteButton.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
+            label.classList.toggle('selected', isSelected);
+            label.classList.toggle('major-v-playing', isMajorV);
+            label.classList.toggle('borrowed-chord', isBorrowedChord);
+            label.classList.toggle('major-v-option', isMajorVOption);
+        });
     });
 }
 
@@ -290,21 +303,13 @@ function updateNoteButtonLabels() {
         const isBorrowedRoot = modeSelect.value === 'major'
             && borrowedPitches.includes(pitch)
             && !isInScale;
-        const isMajorVRoot = modeSelect.value === 'minor'
-            && matchKeyToggle.checked
-            && degree === '5';
-        const recommendedQuality = matchKeyToggle.checked ? quality : null;
+        button.classList.toggle('borrowed-root', isBorrowedRoot);
+        const recommendedQuality = matchKeyToggle.checked && !isBorrowedRoot ? quality : null;
         button.querySelectorAll('.quality-segment').forEach(segment => {
             const isRecommended = segment.dataset.quality === recommendedQuality;
-            const isBorrowedChord = isBorrowedRoot && segment.dataset.quality === 'major';
-            const isMajorVOption = isMajorVRoot && segment.dataset.quality === 'major';
             segment.classList.toggle('key-match', isRecommended);
-            segment.classList.toggle('borrowed-chord', isBorrowedChord);
-            segment.classList.toggle('major-v-option', isMajorVOption);
             const label = button.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
             label.classList.toggle('key-match', isRecommended);
-            label.classList.toggle('borrowed-chord', isBorrowedChord);
-            label.classList.toggle('major-v-option', isMajorVOption);
         });
         const qualityLabel = matchKeyToggle.checked && quality ? `, ${quality} is the key-matched chord` : '';
         button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}. Tap the upper segment for major, lower-left for diminished, or lower-right for minor${qualityLabel}. Keyboard: up for major, left for diminished, right for minor.`);
@@ -519,7 +524,7 @@ function updateStatusForSelection() {
 
     const chordName = `${getPitchName(noteOffsets[selectedNote])} ${qualityNames[selectedQuality]}`;
     if (arpeggioToggle.checked) {
-        updateStatus(`Arpeggiating ${chordName} at 111 BPM.`);
+        updateStatus(`Arpeggiating ${chordName} at ${ARPEGGIO_BPM} BPM.`);
         return;
     }
 
@@ -773,7 +778,7 @@ function updatePlayback() {
         const chordNotes = chordIntervals.map(interval => rootMidi + interval);
         const highestRoot = rootMidi + 12;
         const sequence = [...chordNotes, highestRoot, highestRoot, ...chordNotes.slice().reverse()];
-        Tone.Transport.bpm.value = 111;
+        Tone.Transport.bpm.value = ARPEGGIO_BPM;
         arpeggioEventId = Tone.Transport.scheduleRepeat(time => {
             const midiNote = sequence[arpeggioStep];
             layers.forEach(layer => {
