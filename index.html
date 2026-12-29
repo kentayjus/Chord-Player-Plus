@@ -134,30 +134,6 @@
             outline: none;
         }
 
-        .quality-grid {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            width: 64px;
-        }
-
-        button.quality-btn {
-            width: 100%;
-            height: 40px;
-            border-radius: 12px;
-            font-size: 12px;
-        }
-
-        button.quality-btn[hidden] {
-            display: none;
-        }
-
-        button.quality-btn:disabled {
-            filter: grayscale(0.8);
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
         /* Base Circular Buttons styling */
         button {
             width: 55px;  /* Slightly smaller buttons to fit tighter gaps */
@@ -176,81 +152,7 @@
             transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
 
-        /* Quality Toggle Active State */
-        button.quality-btn:hover:not(.active) {
-            filter: brightness(1.12);
-        }
-
-        button.quality-btn[data-quality="major"],
-        button.quality-btn[data-quality="majorV"] {
-            background-color: #287a30;
-            border-color: #4b9c53;
-            color: #fff;
-        }
-
-        button.quality-btn[data-quality="minor"] {
-            background-color: #742b91;
-            border-color: #9c4ab8;
-            color: #fff;
-        }
-
-        button.quality-btn[data-quality="dim"] {
-            background-color: #bd8b00;
-            border-color: #dcb93d;
-            color: #211;
-        }
-
-        button.quality-btn.active[data-quality="major"],
-        button.quality-btn.active[data-quality="majorV"] {
-            background-color: #1b5e20 !important;
-            border-color: #81c784 !important;
-            color: #fff !important;
-            transform: scale(1.1);
-            box-shadow: 0 0 12px rgba(76, 175, 80, 0.6);
-            z-index: 2;
-        }
-
-        button.quality-btn.active[data-quality="minor"] {
-            background-color: #4a148c !important;
-            border-color: #ce93d8 !important;
-            color: #fff !important;
-            transform: scale(1.1);
-            box-shadow: 0 0 12px rgba(156, 39, 176, 0.6);
-            z-index: 2;
-        }
-
-        button.quality-btn.active[data-quality="dim"] {
-            background-color: #8a6200 !important;
-            border-color: #ffe082 !important;
-            color: #fff !important;
-            transform: scale(1.1);
-            box-shadow: 0 0 12px rgba(255, 193, 7, 0.6);
-            z-index: 2;
-        }
-
-        button.quality-btn.active[data-quality="sus2"] {
-            background-color: #1565c0 !important;
-            border-color: #90caf9 !important;
-            color: #fff !important;
-            transform: scale(1.1);
-            box-shadow: 0 0 12px rgba(33, 150, 243, 0.6);
-            z-index: 2;
-        }
-
-        button.quality-btn.active[data-quality="sus4"] {
-            background-color: #00897b !important;
-            border-color: #80cbc4 !important;
-            color: #fff !important;
-            transform: scale(1.1);
-            box-shadow: 0 0 12px rgba(0, 150, 136, 0.6);
-            z-index: 2;
-        }
-
         .play-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 64px;
-            align-items: center;
-            gap: 8px;
             width: 100%;
         }
 
@@ -263,61 +165,100 @@
         }
 
         button.note-btn {
-            font-size: 16px;
+            position: relative;
+            width: 72px;
+            height: 72px;
+            padding: 0;
+            overflow: hidden;
+            border-radius: 50%;
+            background: #30343a;
+            touch-action: none;
+        }
+
+        .note-quality-map {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .quality-segment {
+            fill: #3b4148;
+            stroke: #737b83;
+            stroke-width: 1;
+            transition: fill 0.16s ease, stroke 0.16s ease;
+        }
+
+        .quality-segment.key-match {
+            fill: #8bdcff;
+            stroke: #c9f2ff;
+            stroke-width: 1.5;
+        }
+
+        .quality-segment.selected {
+            stroke: #fff;
+            stroke-width: 3;
+        }
+
+        .quality-label {
+            fill: #e7edf2;
+            font-size: 7px;
+            font-weight: bold;
+            text-anchor: middle;
+            dominant-baseline: middle;
+        }
+
+        .quality-label.key-match {
+            fill: #123143;
+        }
+
+        .note-center-background {
+            fill: #292e34;
+            stroke: #abb4bc;
+            stroke-width: 1;
+        }
+
+        .note-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            display: flex;
+            width: 38px;
+            height: 38px;
             flex-direction: column;
-            gap: 1px;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
         }
 
         .note-name {
-            font-size: 16px;
+            font-size: 14px;
             line-height: 1;
             white-space: nowrap;
         }
 
         button.note-btn.has-alias .note-name {
-            font-size: 11px;
+            font-size: 9px;
         }
 
         .note-degree {
-            color: #bbb;
-            font-size: 12px;
+            color: #f0f3f5;
+            font-size: 11px;
             font-weight: 700;
             line-height: 1;
-            min-height: 12px;
-        }
-
-        button.note-btn.active .note-degree,
-        button.note-btn.playing .note-degree {
-            color: inherit;
-        }
-
-        button.note-btn.quality-major {
-            background-color: #b7e1bc;
-            border-color: #71b87d;
-            color: #18371d;
-        }
-
-        button.note-btn.quality-minor {
-            background-color: #e2c5ed;
-            border-color: #b58ac9;
-            color: #351943;
-        }
-
-        button.note-btn.quality-dim {
-            background-color: #fff0ae;
-            border-color: #d7bd58;
-            color: #3b3210;
+            min-height: 11px;
         }
 
         button.note-btn:hover:not(.playing) {
-            filter: brightness(1.08);
-            transform: translateY(-2px);
+            filter: brightness(1.12);
         }
 
         button.note-btn.active:not(.playing) {
-            outline: 2px solid #fff;
-            outline-offset: 1px;
-            transform: scale(1.04);
+            box-shadow: 0 0 0 1px #fff, 0 4px 6px rgba(0,0,0,0.3);
         }
 
         button.note-btn.playing {
@@ -326,6 +267,40 @@
             transform: scale(0.9);
             box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
             transition: all 0.1s ease;
+        }
+
+        .alternate-chords {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        button.alternate-chord-btn {
+            width: auto;
+            min-width: 58px;
+            height: 36px;
+            padding: 0 10px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        button.alternate-chord-btn.active {
+            background: #287fa5;
+            border-color: #9be0ff;
+            color: #fff;
+            box-shadow: 0 0 10px rgba(93, 196, 240, 0.45);
+        }
+
+        button.alternate-chord-btn[hidden] {
+            display: none;
+        }
+
+        button.alternate-chord-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         #audioStatus {
@@ -420,12 +395,8 @@
             border-radius: 50%;
         }
 
-        .finger-1 { background: #ef5350; }
-        .finger-2 { background: #ffca28; }
-        .finger-3 { background: #42a5f5; }
-        .finger-4 { background: #66bb6a; }
-        .finger-open { background: #d9d9d9; }
-        .finger-chord-tone { background: #ffb52e; }
+        .voicing-low { background: #f5f5f5; }
+        .voicing-high { background: #ffca28; }
 
         #guitarTabs {
             margin: 8px 0 0;
@@ -504,16 +475,14 @@
                 <button class="note-btn" data-note="A#" aria-label="A sharp"><span class="note-name">A#</span><span class="note-degree"></span></button>
                 <button class="note-btn" data-note="B" aria-label="B"><span class="note-name">B</span><span class="note-degree"></span></button>
             </div>
-            <div class="quality-grid" role="group" aria-label="Chord quality">
-                <button class="quality-btn active" data-quality="major">Maj</button>
-                <button class="quality-btn" data-quality="minor">Min</button>
-                <button class="quality-btn" data-quality="dim">Dim</button>
-                <button class="quality-btn" data-quality="majorV" aria-label="Major V chord for the fifth scale degree" title="Major chord on scale degree five" hidden disabled>Maj V</button>
-                <button class="quality-btn" data-quality="sus4">sus4</button>
-                <button class="quality-btn" data-quality="sus2">sus2</button>
-            </div>
         </div>
-        <p id="chordNotes" aria-live="polite">Choose a key and chord quality to see the notes.</p>
+        <div class="alternate-chords" role="group" aria-label="Alternate chord for the next note">
+            <button type="button" class="alternate-chord-btn" data-quality="dim">Dim</button>
+            <button type="button" class="alternate-chord-btn" data-quality="sus2">Sus2</button>
+            <button type="button" class="alternate-chord-btn" data-quality="sus4">Sus4</button>
+            <button type="button" class="alternate-chord-btn" data-quality="majorV" aria-label="Major V chord for the fifth scale degree" title="Major chord on scale degree five" hidden disabled>Maj V</button>
+        </div>
+        <p id="chordNotes" aria-live="polite"></p>
         <div class="instrument-buttons">
             <button type="button" class="instrument-toggle" id="pianoToggle" aria-expanded="false" aria-controls="pianoPanel">Piano</button>
             <button type="button" class="instrument-toggle" id="guitarToggle" aria-expanded="false" aria-controls="guitarPanel">Guitar</button>
@@ -524,20 +493,17 @@
         </section>
         <section class="instrument-panel" id="guitarPanel" aria-label="Guitar fretboard" hidden>
             <div class="diagram-scroll" id="guitarDiagram"></div>
-            <p class="finger-legend" aria-label="Chord tone and fingering color key">
-                <span><span class="finger-swatch finger-chord-tone" aria-hidden="true"></span>Chord tones</span>
-                <span><span class="finger-swatch finger-1" aria-hidden="true"></span>1 Index</span>
-                <span><span class="finger-swatch finger-2" aria-hidden="true"></span>2 Middle</span>
-                <span><span class="finger-swatch finger-3" aria-hidden="true"></span>3 Ring</span>
-                <span><span class="finger-swatch finger-4" aria-hidden="true"></span>4 Pinky</span>
-                <span><span class="finger-swatch finger-open" aria-hidden="true"></span>0 Open</span>
+            <p class="finger-legend" aria-label="Voicing color and fingering key">
+                <span><span class="finger-swatch voicing-low" aria-hidden="true"></span>Lower voicing</span>
+                <span><span class="finger-swatch voicing-high" aria-hidden="true"></span>Higher voicing</span>
+                <span>Finger numbers: 1 index · 2 middle · 3 ring · 4 pinky · 0 open</span>
             </p>
-            <p class="diagram-caption">Standard tuning · triad voicing</p>
+            <p class="diagram-caption">Standard tuning · two triad voicings</p>
             <pre id="guitarTabs" aria-label="Guitar tablature"></pre>
         </section>
-        <p id="audioStatus" role="status" aria-live="polite">Select a key, then hold either button to play.</p>
+        <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v9"></script>
+    <script src="app.js?v=chord-app-v10"></script>
 </body>
 </html>

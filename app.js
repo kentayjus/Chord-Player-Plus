@@ -1,4 +1,4 @@
-const qualityButtons = [...document.querySelectorAll('.quality-btn')];
+const alternateButtons = [...document.querySelectorAll('.alternate-chord-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
 const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
@@ -23,6 +23,14 @@ const intervals = {
     dim: [0, 3, 6],
     sus4: [0, 5, 7],
     sus2: [0, 2, 7]
+};
+const chordLetterSteps = {
+    major: [0, 2, 4],
+    majorV: [0, 2, 4],
+    minor: [0, 2, 4],
+    dim: [0, 2, 4],
+    sus4: [0, 3, 4],
+    sus2: [0, 1, 4]
 };
 const qualityNames = {
     major: 'major',
@@ -60,16 +68,10 @@ const borrowedMajorChords = [
 const guitarTuning = [64, 59, 55, 50, 45, 40];
 const guitarStringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
 const guitarFretLimit = 17;
-const guitarFingerColors = {
-    0: '#d9d9d9',
-    1: '#ef5350',
-    2: '#ffca28',
-    3: '#42a5f5',
-    4: '#66bb6a'
-};
 
-let selectedQuality = qualityButtons.find(button => button.classList.contains('active'))?.dataset.quality ?? 'major';
+let selectedQuality = 'major';
 let selectedNote = null;
+let pendingAlternateQuality = null;
 let sustained = false;
 let layers = [];
 let audioReadyPromise = null;
@@ -86,6 +88,71 @@ function setSelection(buttons, selectedButton) {
         const isSelected = button === selectedButton;
         button.classList.toggle('active', isSelected);
         button.setAttribute('aria-pressed', String(isSelected));
+    });
+}
+
+function createNoteQualitySegments(button) {
+    const svgNamespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNamespace, 'svg');
+    svg.setAttribute('viewBox', '0 0 72 72');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('note-quality-map');
+
+    const definitions = [
+        { quality: 'major', label: 'Maj', start: -150, end: -30 },
+        { quality: 'minor', label: 'Min', start: -30, end: 90 },
+        { quality: 'dim', label: 'Dim', start: 90, end: 210 }
+    ];
+    const center = 36;
+    const radius = 34;
+    const pointAt = angle => {
+        const radians = angle * Math.PI / 180;
+        return {
+            x: center + radius * Math.cos(radians),
+            y: center + radius * Math.sin(radians)
+        };
+    };
+
+    definitions.forEach(definition => {
+        const start = pointAt(definition.start);
+        const end = pointAt(definition.end);
+        const path = document.createElementNS(svgNamespace, 'path');
+        path.setAttribute('d', `M ${center} ${center} L ${start.x} ${start.y} A ${radius} ${radius} 0 0 1 ${end.x} ${end.y} Z`);
+        path.dataset.quality = definition.quality;
+        path.classList.add('quality-segment');
+        svg.append(path);
+
+        const middle = pointAt((definition.start + definition.end) / 2);
+        const label = document.createElementNS(svgNamespace, 'text');
+        label.setAttribute('x', String(center + (middle.x - center) * 0.77));
+        label.setAttribute('y', String(center + (middle.y - center) * 0.77));
+        label.textContent = definition.label;
+        label.dataset.quality = definition.quality;
+        label.classList.add('quality-label');
+        svg.append(label);
+    });
+
+    const centerCircle = document.createElementNS(svgNamespace, 'circle');
+    centerCircle.setAttribute('cx', String(center));
+    centerCircle.setAttribute('cy', String(center));
+    centerCircle.setAttribute('r', '19');
+    centerCircle.classList.add('note-center-background');
+    svg.append(centerCircle);
+
+    const name = button.querySelector('.note-name');
+    const degree = button.querySelector('.note-degree');
+    const centerLabel = document.createElement('span');
+    centerLabel.className = 'note-center';
+    centerLabel.append(name, degree);
+    button.replaceChildren(svg, centerLabel);
+}
+
+function updateSelectedSegment(button = noteButtons.find(item => item.dataset.note === selectedNote)) {
+    const selectedSegment = ['major', 'minor', 'dim'].includes(selectedQuality)
+        ? selectedQuality
+        : null;
+    button?.querySelectorAll('.quality-segment').forEach(segment => {
+        segment.classList.toggle('selected', segment.dataset.quality === selectedSegment);
     });
 }
 
@@ -164,21 +231,22 @@ function matchSelectedQualityToKey() {
     if (!quality) return false;
 
     selectedQuality = quality;
-    setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === quality));
+    updateSelectedSegment();
     return true;
 }
 
 function updateMajorVOption() {
     const available = modeSelect.value === 'minor' && matchKeyToggle.checked;
     majorVButton.hidden = !available;
-    const selectedDegree = selectedNote
-        ? getScaleContext().degrees[noteOffsets[selectedNote]]
-        : null;
-    majorVButton.disabled = !available || selectedDegree !== '5';
+    majorVButton.disabled = !available;
 
     if (!available && selectedQuality === 'majorV') {
         selectedQuality = 'major';
-        setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === 'major'));
+        updateSelectedSegment();
+    }
+    if (!available && pendingAlternateQuality === 'majorV') {
+        pendingAlternateQuality = null;
+        setSelection(alternateButtons, null);
     }
 }
 
@@ -186,8 +254,18 @@ function getPitchName(pitch) {
     return getScaleContext().names[pitch % 12];
 }
 
-function getNoteName(midiNote) {
-    return `${getPitchName(midiNote)}${Math.floor(midiNote / 12) - 1}`;
+function getChordNoteName(midiNote, chordToneIndex) {
+    const rootPitch = noteOffsets[selectedNote];
+    const rootLetter = getPitchName(rootPitch)[0];
+    const rootLetterIndex = letterNames.indexOf(rootLetter);
+    const letter = letterNames[(rootLetterIndex + chordLetterSteps[selectedQuality][chordToneIndex]) % letterNames.length];
+    const pitch = midiNote % 12;
+    let alteration = (pitch - naturalPitchClasses[letter] + 12) % 12;
+    if (alteration > 6) alteration -= 12;
+    const spelledNote = Math.abs(alteration) > 1
+        ? pitchNames[pitch]
+        : `${letter}${alteration < 0 ? 'b'.repeat(-alteration) : '#'.repeat(alteration)}`;
+    return `${spelledNote}${Math.floor(midiNote / 12) - 1}`;
 }
 
 function updateNoteButtonLabels() {
@@ -206,10 +284,17 @@ function updateNoteButtonLabels() {
         button.querySelector('.note-name').textContent = buttonName;
         button.querySelector('.note-degree').textContent = degree;
         button.classList.toggle('has-alias', !isInScale && Boolean(chromaticAliases[pitch]));
-        button.classList.remove('quality-major', 'quality-minor', 'quality-dim');
-        if (quality) button.classList.add(`quality-${quality}`);
-        button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}${quality ? `, ${quality} chord` : ''}`);
+        const recommendedQuality = matchKeyToggle.checked ? quality : null;
+        button.querySelectorAll('.quality-segment').forEach(segment => {
+            const isRecommended = segment.dataset.quality === recommendedQuality;
+            segment.classList.toggle('key-match', isRecommended);
+            const label = button.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
+            label.classList.toggle('key-match', isRecommended);
+        });
+        const qualityLabel = matchKeyToggle.checked && quality ? `, ${quality} is the key-matched chord` : '';
+        button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}. Tap the upper segment for major, lower-left for diminished, or lower-right for minor${qualityLabel}. Keyboard: up for major, left for diminished, right for minor.`);
     });
+    updateSelectedSegment();
 
     const chromaticPitches = Array.from({ length: 12 }, (_, offset) => (tonicPitch + offset) % 12)
         .filter(pitch => !scalePitchSet.has(pitch));
@@ -224,21 +309,22 @@ function updateNoteButtonLabels() {
 function updateChordDisplay() {
     const midiNotes = getChordMidiNotes();
     if (!midiNotes.length) {
-        chordNotesDisplay.textContent = 'Choose a key and chord quality to see the notes.';
+        chordNotesDisplay.textContent = '';
         if (!pianoPanel.hidden) renderPiano();
         if (!guitarPanel.hidden) renderGuitar();
         return;
     }
 
     const qualityName = qualityNames[selectedQuality];
-    chordNotesDisplay.textContent = `${getPitchName(noteOffsets[selectedNote])} ${qualityName}: ${midiNotes.map(getNoteName).join(' · ')}`;
+    const chordNoteNames = midiNotes.map((midiNote, index) => getChordNoteName(midiNote, index));
+    chordNotesDisplay.textContent = `${getPitchName(noteOffsets[selectedNote])} ${qualityName}: ${chordNoteNames.join(' · ')}`;
     if (!pianoPanel.hidden) renderPiano();
     if (!guitarPanel.hidden) renderGuitar();
 }
 
 function renderPiano() {
     if (!selectedNote) {
-        pianoDiagram.innerHTML = '<p class="diagram-caption">Choose a key to highlight its chord notes.</p>';
+        pianoDiagram.innerHTML = '<p class="diagram-caption">Choose a note to highlight its chord tones.</p>';
         return;
     }
 
@@ -280,13 +366,13 @@ function renderPiano() {
     pianoDiagram.innerHTML = `<svg role="img" aria-label="Two-octave piano keyboard with chord notes highlighted" width="${whiteKeys.length * whiteWidth}" height="${keyboardHeight}" viewBox="0 0 ${whiteKeys.length * whiteWidth} ${keyboardHeight}">${whiteKeySvg}${blackKeySvg}</svg>`;
 }
 
-function findGuitarVoicing(rootMidi, chordIntervals) {
+function findGuitarVoicing(rootMidi, chordIntervals, minFret, maxFret) {
     const targetNotes = chordIntervals.map(interval => rootMidi + interval);
     const choices = targetNotes.map(target => {
         const targetPitch = target % 12;
         const positions = [];
         guitarTuning.forEach((openMidi, stringIndex) => {
-            for (let fret = 0; fret <= guitarFretLimit; fret++) {
+            for (let fret = minFret; fret <= maxFret; fret++) {
                 const midi = openMidi + fret;
                 if (midi % 12 === targetPitch) positions.push({ stringIndex, fret, midi });
             }
@@ -306,9 +392,8 @@ function findGuitarVoicing(rootMidi, chordIntervals) {
             const fretSpan = maxFret - minFret;
             const bassPenalty = lowestNote % 12 === rootMidi % 12 ? 0 : 14;
             const stretchPenalty = Math.max(0, fretSpan - 3) * 18;
-            const highFretPenalty = maxFret > 12 ? (maxFret - 12) * 2 : 0;
             const score = fretSpan * 4 + frets.reduce((sum, fret) => sum + fret, 0)
-                + bassPenalty + stretchPenalty + highFretPenalty;
+                + bassPenalty + stretchPenalty;
             if (score < bestScore) {
                 bestScore = score;
                 bestVoicing = [...selected];
@@ -332,22 +417,26 @@ function findGuitarVoicing(rootMidi, chordIntervals) {
 
 function renderGuitar() {
     if (!selectedNote) {
-        guitarDiagram.innerHTML = '<p class="diagram-caption">Choose a key to show a guitar voicing.</p>';
+        guitarDiagram.innerHTML = '<p class="diagram-caption">Choose a note to show its guitar voicings.</p>';
         guitarTabs.textContent = '';
         return;
     }
 
     const rootMidi = 60 + noteOffsets[selectedNote];
-    const voicing = findGuitarVoicing(rootMidi, intervals[selectedQuality]);
-    if (!voicing) {
+    const chordIntervals = intervals[selectedQuality];
+    const voicings = [
+        { name: 'Lower voicing', minFret: 0, maxFret: 5, color: '#f5f5f5' },
+        { name: 'Higher voicing', minFret: 7, maxFret: guitarFretLimit, color: '#ffca28' }
+    ].map(range => ({
+        ...range,
+        positions: findGuitarVoicing(rootMidi, chordIntervals, range.minFret, range.maxFret)
+    })).filter(voicing => voicing.positions);
+
+    if (!voicings.length) {
         guitarDiagram.innerHTML = '<p class="diagram-caption">No guitar voicing found for this chord.</p>';
         guitarTabs.textContent = '';
         return;
     }
-    const positions = new Map(voicing.map(position => [position.stringIndex, position]));
-    const frettedPositions = voicing.map(position => position.fret).filter(fret => fret > 0);
-    const handPosition = frettedPositions.length ? Math.min(...frettedPositions) : 0;
-    const getFinger = fret => fret === 0 ? 0 : Math.min(fret - handPosition + 1, 4);
     const left = 40;
     const top = 18;
     const fretWidth = 29;
@@ -362,26 +451,22 @@ function renderGuitar() {
         const x = left + fret * fretWidth;
         return `<line x1="${x}" y1="${top - 8}" x2="${x}" y2="${top + rowHeight * 5 + 8}" stroke="${fret === 0 ? '#eee' : '#777'}" stroke-width="${fret === 0 ? 4 : 1}"/>`;
     }).join('');
-    const chordPitchClasses = new Set(intervals[selectedQuality].map(interval => (noteOffsets[selectedNote] + interval) % 12));
-    const chordToneDots = guitarTuning.map((openMidi, stringIndex) => {
-        const y = top + stringIndex * rowHeight;
-        return Array.from({ length: guitarFretLimit + 1 }, (_, fret) => {
-            if (!chordPitchClasses.has((openMidi + fret) % 12)) return '';
-            const x = fret === 0 ? left - 12 : left + (fret - 0.5) * fretWidth;
-            return `<circle cx="${x}" cy="${y}" r="4" fill="#ffb52e" opacity="0.3"/>`;
+    const markers = voicings.map(voicing => {
+        const frettedPositions = voicing.positions.map(position => position.fret).filter(fret => fret > 0);
+        const handPosition = frettedPositions.length ? Math.min(...frettedPositions) : 0;
+        const getFinger = fret => fret === 0 ? 0 : Math.min(fret - handPosition + 1, 4);
+        return voicing.positions.map(position => {
+            const x = position.fret === 0 ? left - 12 : left + (position.fret - 0.5) * fretWidth;
+            const y = top + position.stringIndex * rowHeight;
+            const finger = getFinger(position.fret);
+            const fingerLabel = String(finger);
+            const chordToneIndex = chordIntervals.findIndex(interval => (rootMidi + interval) % 12 === position.midi % 12);
+            const noteName = getChordNoteName(position.midi, chordToneIndex);
+            const stringName = guitarStringLabels[position.stringIndex];
+            const fretLabel = position.fret === 0 ? 'open' : `fret ${position.fret}`;
+            const fingerDescription = finger === 0 ? 'open string' : `finger ${finger}`;
+            return `<g><title>${voicing.name}, ${stringName} string, ${fretLabel}, ${noteName}, ${fingerDescription}</title><circle cx="${x}" cy="${y}" r="8" fill="${voicing.color}"/><text x="${x}" y="${y + 3}" fill="#171717" font-size="8" font-weight="bold" text-anchor="middle">${fingerLabel}</text></g>`;
         }).join('');
-    }).join('');
-    const markers = voicing.map(position => {
-        const x = position.fret === 0 ? left - 12 : left + (position.fret - 0.5) * fretWidth;
-        const y = top + position.stringIndex * rowHeight;
-        const finger = getFinger(position.fret);
-        const color = guitarFingerColors[finger];
-        const fingerLabel = finger === 0 ? '0' : String(finger);
-        const noteName = getPitchName(position.midi);
-        const stringName = guitarStringLabels[position.stringIndex];
-        const fretLabel = position.fret === 0 ? 'open' : `fret ${position.fret}`;
-        const fingerDescription = finger === 0 ? 'open string' : `finger ${finger}`;
-        return `<g><title>${stringName} string, ${fretLabel}, ${noteName}, ${fingerDescription}</title><circle cx="${x}" cy="${y}" r="8" fill="${color}"/><text x="${x}" y="${y + 3}" fill="#171717" font-size="8" font-weight="bold" text-anchor="middle">${fingerLabel}</text></g>`;
     }).join('');
     const fretNumbers = Array.from({ length: guitarFretLimit }, (_, index) => {
         const fret = index + 1;
@@ -389,45 +474,88 @@ function renderGuitar() {
         return `<text x="${x}" y="${height - 1}" fill="#999" font-size="9" text-anchor="middle">${fret}</text>`;
     }).join('');
 
-    guitarDiagram.innerHTML = `<svg role="img" aria-label="Six-string guitar fretboard showing chord-tone positions and fingering through fret ${guitarFretLimit}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${strings}${frets}${chordToneDots}${markers}${fretNumbers}</svg>`;
-    guitarTabs.textContent = guitarStringLabels.map((label, index) => {
-        const position = positions.get(index);
-        return `${label}|--${position ? position.fret : 'x'}--|`;
-    }).join('\n');
+    guitarDiagram.innerHTML = `<svg role="img" aria-label="Six-string guitar fretboard with lower white and higher yellow chord voicings through fret ${guitarFretLimit}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${strings}${frets}${markers}${fretNumbers}</svg>`;
+    guitarTabs.textContent = voicings.map(voicing => {
+        const positions = new Map(voicing.positions.map(position => [position.stringIndex, position]));
+        const tabLines = guitarStringLabels.map((label, index) => {
+            const position = positions.get(index);
+            return `${label}|--${position ? position.fret : 'x'}--|`;
+        });
+        return `${voicing.name}\n${tabLines.join('\n')}`;
+    }).join('\n\n');
 }
 
 function updateStatusForSelection() {
+    if (pendingAlternateQuality) {
+        updateStatus(`${qualityNames[pendingAlternateQuality]} armed for the next note.`);
+        return;
+    }
+
     if (!selectedNote) {
         updateStatus(sustainToggle.checked
-            ? 'Select a note and chord type to sustain the sound.'
-            : 'Select a key, then hold either button to play.');
+            ? 'Select a note segment to sustain the sound.'
+            : 'Select a Major, Minor, or Dim segment to play.');
         return;
     }
 
     const chordName = `${getPitchName(noteOffsets[selectedNote])} ${qualityNames[selectedQuality]}`;
     if (sustainToggle.checked) {
         updateStatus(sustained
-            ? `Sustaining ${chordName}. Tap the selected note or chord type to stop.`
-            : `Tap a note or chord type to sustain ${chordName}.`);
+            ? `Sustaining ${chordName}. Tap its selected segment again to stop.`
+            : `Tap a note segment to sustain ${chordName}.`);
     } else {
         updateStatus(`Hold a button to play ${chordName}.`);
     }
 }
 
-function selectButton(button) {
-    if (button.classList.contains('quality-btn')) {
-        selectedQuality = button.dataset.quality;
-        setSelection(qualityButtons, button);
+function selectAlternateButton(button) {
+    if (pendingAlternateQuality === button.dataset.quality) {
+        pendingAlternateQuality = null;
+        setSelection(alternateButtons, null);
     } else {
-        selectedNote = button.dataset.note;
-        matchSelectedQualityToKey();
-        setSelection(noteButtons, button);
+        pendingAlternateQuality = button.dataset.quality;
+        setSelection(alternateButtons, button);
     }
+    updateStatusForSelection();
+}
 
+function selectNoteButton(button, quality) {
+    selectedNote = button.dataset.note;
+    selectedQuality = quality;
+    if (pendingAlternateQuality) {
+        pendingAlternateQuality = null;
+        setSelection(alternateButtons, null);
+    }
+    setSelection(noteButtons, button);
+    updateSelectedSegment(button);
     updateMajorVOption();
     updateStatusForSelection();
     updateChordDisplay();
     updatePlayback();
+}
+
+function qualityAtNotePosition(button, event) {
+    const keyQuality = getScaleContext().qualities[noteOffsets[button.dataset.note]];
+    if (event.type === 'keydown') {
+        if (event.key === 'ArrowUp') return 'major';
+        if (event.key === 'ArrowLeft') return 'dim';
+        if (event.key === 'ArrowRight') return 'minor';
+    }
+    if (event.type !== 'pointerdown') {
+        return matchKeyToggle.checked && keyQuality ? keyQuality : 'major';
+    }
+
+    const bounds = button.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left - button.clientLeft) / button.clientWidth) * 72 - 36;
+    const y = ((event.clientY - bounds.top - button.clientTop) / button.clientHeight) * 72 - 36;
+    if (Math.hypot(x, y) <= 19) {
+        return matchKeyToggle.checked && keyQuality ? keyQuality : 'major';
+    }
+
+    const angle = Math.atan2(y, x) * 180 / Math.PI;
+    if (angle >= -150 && angle < -30) return 'major';
+    if (angle >= -30 && angle < 90) return 'minor';
+    return 'dim';
 }
 
 function createLayer(config) {
@@ -626,10 +754,27 @@ function ensureAudioReady() {
     return audioReadyPromise;
 }
 
-function beginPress(button, pointerId) {
+function beginPress(button, pointerId, event) {
+    if (button.classList.contains('alternate-chord-btn')) {
+        pressed.set(pointerId, button);
+        button.classList.add('playing');
+        selectAlternateButton(button);
+        return;
+    }
+
+    const noteQuality = qualityAtNotePosition(button, event);
+    const chordQuality = pendingAlternateQuality ?? noteQuality;
+    if (chordQuality === 'majorV'
+        && getScaleContext().degrees[noteOffsets[button.dataset.note]] !== '5') {
+        updateStatus('Major V is available only on the fifth degree of a minor key.');
+        return;
+    }
+
     const stopSustaining = sustainToggle.checked
         && sustained
-        && button.classList.contains('active');
+        && selectedNote === button.dataset.note
+        && selectedQuality === chordQuality
+        && !pendingAlternateQuality;
     if (stopSustaining) {
         pressed.set(pointerId, button);
         button.classList.add('playing');
@@ -639,7 +784,7 @@ function beginPress(button, pointerId) {
         return;
     }
 
-    selectButton(button);
+    selectNoteButton(button, chordQuality);
     pressed.set(pointerId, button);
     button.classList.add('playing');
 
@@ -672,20 +817,25 @@ function bindButton(button) {
     button.addEventListener('pointerdown', event => {
         event.preventDefault();
         button.setPointerCapture(event.pointerId);
-        beginPress(button, event.pointerId);
+        beginPress(button, event.pointerId, event);
     });
     button.addEventListener('pointerup', event => endPress(event.pointerId));
     button.addEventListener('pointercancel', event => endPress(event.pointerId));
     button.addEventListener('lostpointercapture', event => endPress(event.pointerId));
 
     button.addEventListener('keydown', event => {
-        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+        const isQualityArrow = button.classList.contains('note-btn')
+            && ['ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key);
+        if ((event.key === ' ' || event.key === 'Enter' || isQualityArrow) && !event.repeat) {
             event.preventDefault();
-            beginPress(button, 'keyboard');
+            beginPress(button, 'keyboard', event);
         }
     });
     button.addEventListener('keyup', event => {
-        if (event.key === ' ' || event.key === 'Enter') endPress('keyboard');
+        if (event.key === ' ' || event.key === 'Enter'
+            || ['ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+            endPress('keyboard');
+        }
     });
     button.addEventListener('blur', () => endPress('keyboard'));
 }
@@ -701,12 +851,15 @@ function toggleInstrumentPanel(panel, button, otherPanel, otherButton, render) {
     }
 }
 
-qualityButtons.forEach(button => {
-    button.setAttribute('aria-pressed', String(button.dataset.quality === selectedQuality));
+noteButtons.forEach(button => {
+    createNoteQualitySegments(button);
+    button.setAttribute('aria-pressed', 'false');
     bindButton(button);
 });
-noteButtons.forEach(bindButton);
-setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === selectedQuality));
+alternateButtons.forEach(button => {
+    button.setAttribute('aria-pressed', 'false');
+    bindButton(button);
+});
 updateMajorVOption();
 updateNoteButtonLabels();
 updateChordDisplay();
@@ -736,6 +889,7 @@ sustainToggle.addEventListener('change', () => {
 matchKeyToggle.addEventListener('change', () => {
     matchSelectedQualityToKey();
     updateMajorVOption();
+    updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
     updatePlayback();
