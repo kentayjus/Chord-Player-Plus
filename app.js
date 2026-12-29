@@ -2,8 +2,10 @@ const qualityButtons = [...document.querySelectorAll('.quality-btn')];
 const noteButtons = [...document.querySelectorAll('.note-btn')];
 const noteGrid = document.querySelector('.note-grid');
 const instrumentSelect = document.querySelector('#instrumentSelect');
+const sustainToggle = document.querySelector('#sustainToggle');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
+const matchKeyToggle = document.querySelector('#matchKeyToggle');
 const audioStatus = document.querySelector('#audioStatus');
 const chordNotesDisplay = document.querySelector('#chordNotes');
 const pianoToggle = document.querySelector('#pianoToggle');
@@ -45,6 +47,7 @@ const guitarStringLabels = ['e', 'B', 'G', 'D', 'A', 'E'];
 
 let selectedQuality = qualityButtons.find(button => button.classList.contains('active'))?.dataset.quality ?? 'major';
 let selectedNote = null;
+let sustained = false;
 let layers = [];
 let audioReadyPromise = null;
 let audioReady = false;
@@ -132,6 +135,16 @@ function getScaleContext() {
     }
 
     return { names, degrees, qualities, scalePitches, tonicPitch };
+}
+
+function matchSelectedQualityToKey() {
+    if (!matchKeyToggle.checked || !selectedNote) return false;
+    const quality = getScaleContext().qualities[noteOffsets[selectedNote]];
+    if (!quality) return false;
+
+    selectedQuality = quality;
+    setSelection(qualityButtons, qualityButtons.find(button => button.dataset.quality === quality));
+    return true;
 }
 
 function getPitchName(pitch) {
@@ -321,12 +334,20 @@ function renderGuitar() {
 
 function updateStatusForSelection() {
     if (!selectedNote) {
-        updateStatus('Select a key, then hold either button to play.');
+        updateStatus(sustainToggle.checked
+            ? 'Select a note and chord type to sustain the sound.'
+            : 'Select a key, then hold either button to play.');
         return;
     }
 
-    const qualityName = qualityNames[selectedQuality];
-    updateStatus(`Hold a button to play ${getPitchName(noteOffsets[selectedNote])} ${qualityName}.`);
+    const chordName = `${getPitchName(noteOffsets[selectedNote])} ${qualityNames[selectedQuality]}`;
+    if (sustainToggle.checked) {
+        updateStatus(sustained
+            ? `Sustaining ${chordName}. Tap the selected note or chord type to stop.`
+            : `Tap a note or chord type to sustain ${chordName}.`);
+    } else {
+        updateStatus(`Hold a button to play ${chordName}.`);
+    }
 }
 
 function selectButton(button) {
@@ -335,6 +356,7 @@ function selectButton(button) {
         setSelection(qualityButtons, button);
     } else {
         selectedNote = button.dataset.note;
+        matchSelectedQualityToKey();
         setSelection(noteButtons, button);
     }
 
@@ -501,7 +523,8 @@ function releaseChord() {
 }
 
 function updatePlayback() {
-    if (!audioReady || pressed.size === 0 || !selectedNote || layers.length === 0) {
+    const playbackRequested = sustainToggle.checked ? sustained : pressed.size > 0;
+    if (!audioReady || !playbackRequested || !selectedNote || layers.length === 0) {
         releaseChord();
         return;
     }
@@ -539,9 +562,23 @@ function ensureAudioReady() {
 }
 
 function beginPress(button, pointerId) {
+    const stopSustaining = sustainToggle.checked
+        && sustained
+        && button.classList.contains('active');
     selectButton(button);
     pressed.set(pointerId, button);
     button.classList.add('playing');
+
+    if (sustainToggle.checked) {
+        sustained = !stopSustaining && Boolean(selectedNote);
+        updateStatusForSelection();
+        if (stopSustaining) {
+            updatePlayback();
+            return;
+        }
+    } else {
+        sustained = false;
+    }
 
     if (!selectedNote) return;
     ensureAudioReady()
@@ -605,14 +642,29 @@ updateChordDisplay();
 updateStatusForSelection();
 
 keySelect.addEventListener('change', () => {
+    matchSelectedQualityToKey();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
+    updatePlayback();
 });
 modeSelect.addEventListener('change', () => {
+    matchSelectedQualityToKey();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
+    updatePlayback();
+});
+sustainToggle.addEventListener('change', () => {
+    sustained = sustainToggle.checked && pressed.size > 0 && Boolean(selectedNote);
+    updateStatusForSelection();
+    updatePlayback();
+});
+matchKeyToggle.addEventListener('change', () => {
+    matchSelectedQualityToKey();
+    updateChordDisplay();
+    updateStatusForSelection();
+    updatePlayback();
 });
 
 pianoToggle.addEventListener('click', () => {

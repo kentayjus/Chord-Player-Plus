@@ -36,6 +36,19 @@
             text-align: center;
         }
 
+        .instrument-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .instrument-row select {
+            flex: 1;
+            min-width: 0;
+        }
+
         .key-mode-controls {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -49,6 +62,64 @@
             color: #bbb;
             font-size: 11px;
             text-align: left;
+        }
+
+        .switch-option {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 6px !important;
+            color: #ddd !important;
+            font-size: 11px !important;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .switch-option input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        .switch-track {
+            position: relative;
+            width: 34px;
+            height: 20px;
+            flex: 0 0 34px;
+            border-radius: 999px;
+            background: #555;
+            transition: background-color 0.18s ease;
+        }
+
+        .switch-track::after {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #eee;
+            content: "";
+            transition: transform 0.18s ease;
+        }
+
+        .switch-option input:checked + .switch-track {
+            background: #388e3c;
+        }
+
+        .switch-option input:checked + .switch-track::after {
+            transform: translateX(14px);
+        }
+
+        .switch-option input:focus-visible + .switch-track {
+            outline: 2px solid #fff;
+            outline-offset: 2px;
+        }
+
+        .key-mode-controls .match-key-option {
+            grid-column: 1 / -1;
+            justify-self: start;
+            margin-top: 2px;
         }
 
         select {
@@ -97,11 +168,29 @@
 
         /* Quality Toggle Active State */
         button.quality-btn:hover:not(.active) {
-            background-color: #4a4a4a;
+            filter: brightness(1.12);
+        }
+
+        button.quality-btn[data-quality="major"] {
+            background-color: #287a30;
+            border-color: #4b9c53;
+            color: #fff;
+        }
+
+        button.quality-btn[data-quality="minor"] {
+            background-color: #742b91;
+            border-color: #9c4ab8;
+            color: #fff;
+        }
+
+        button.quality-btn[data-quality="dim"] {
+            background-color: #bd8b00;
+            border-color: #dcb93d;
+            color: #211;
         }
 
         button.quality-btn.active[data-quality="major"] {
-            background-color: #2e7d32 !important;
+            background-color: #1b5e20 !important;
             border-color: #81c784 !important;
             color: #fff !important;
             transform: scale(1.1);
@@ -110,7 +199,7 @@
         }
 
         button.quality-btn.active[data-quality="minor"] {
-            background-color: #7b1fa2 !important;
+            background-color: #4a148c !important;
             border-color: #ce93d8 !important;
             color: #fff !important;
             transform: scale(1.1);
@@ -119,9 +208,9 @@
         }
 
         button.quality-btn.active[data-quality="dim"] {
-            background-color: #f9a825 !important;
+            background-color: #8a6200 !important;
             border-color: #ffe082 !important;
-            color: #211 !important;
+            color: #fff !important;
             transform: scale(1.1);
             box-shadow: 0 0 12px rgba(255, 193, 7, 0.6);
             z-index: 2;
@@ -303,16 +392,23 @@
 
         <!-- Instrument Selector -->
         <div class="controls">
-            <select id="instrumentSelect">
-                <option value="synth">Basic Synth</option>
-                <option value="amSynth">AM Synth</option>
-                <option value="fmSynth">FM Synth</option>
-                <option value="piano">Soft Piano</option>
-                <option value="strings">String Ensemble</option>
-                <option value="orchestra">Full Orchestra</option>
-                <option value="orchestraBass" selected>Full Mix</option>
-                <option value="bassBoost">Bass-Boosted Synth</option>
-            </select>
+            <div class="instrument-row">
+                <select id="instrumentSelect">
+                    <option value="synth">Basic Synth</option>
+                    <option value="amSynth">AM Synth</option>
+                    <option value="fmSynth">FM Synth</option>
+                    <option value="piano">Soft Piano</option>
+                    <option value="strings">String Ensemble</option>
+                    <option value="orchestra">Full Orchestra</option>
+                    <option value="orchestraBass" selected>Full Mix</option>
+                    <option value="bassBoost">Bass-Boosted Synth</option>
+                </select>
+                <label class="switch-option">
+                    <input type="checkbox" id="sustainToggle" role="switch" checked>
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>Sustain</span>
+                </label>
+            </div>
             <div class="key-mode-controls">
                 <label>Key
                     <select id="keySelect">
@@ -335,6 +431,11 @@
                         <option value="major">Major</option>
                         <option value="minor">Minor</option>
                     </select>
+                </label>
+                <label class="switch-option match-key-option">
+                    <input type="checkbox" id="matchKeyToggle" role="switch">
+                    <span class="switch-track" aria-hidden="true"></span>
+                    <span>Match Key</span>
                 </label>
             </div>
         </div>
@@ -379,6 +480,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a key, then hold either button to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v5"></script>
+    <script src="app.js?v=chord-app-v6"></script>
 </body>
 </html>
