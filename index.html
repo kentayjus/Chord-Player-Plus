@@ -196,27 +196,75 @@
             stroke-width: 1.5;
         }
 
+        .quality-segment.major-v-option {
+            fill: #79552f;
+            stroke: #d8954b;
+            stroke-width: 1.5;
+        }
+
         .quality-segment.selected {
             stroke: #fff;
-            stroke-width: 3;
+            stroke-width: 3.5;
+        }
+
+        .quality-segment.selected.segment-major {
+            fill: #45c779;
+        }
+
+        .quality-segment.selected.segment-minor {
+            fill: #b66be0;
+        }
+
+        .quality-segment.selected.segment-dim {
+            fill: #e8bd39;
+        }
+
+        .quality-segment.selected.major-v-playing {
+            fill: #ffad42;
+            stroke: #fff2d6;
+        }
+
+        .quality-segment.selected.key-match:not(.major-v-playing) {
+            stroke: #8bdcff;
+        }
+
+        .quality-segment.selected.major-v-option {
+            fill: #ffad42;
         }
 
         .quality-label {
-            fill: #e7edf2;
-            font-size: 7px;
-            font-weight: bold;
+            fill: #fff;
+            font-size: 9px;
+            font-weight: 900;
             text-anchor: middle;
             dominant-baseline: middle;
+            paint-order: stroke;
+            stroke: #20252a;
+            stroke-width: 1.5px;
+            stroke-linejoin: round;
         }
 
         .quality-label.key-match {
             fill: #123143;
         }
 
+        .quality-label.selected {
+            fill: #fff;
+            font-size: 10px;
+        }
+
+        .quality-label.major-v-option {
+            fill: #ffd08c;
+        }
+
+        .quality-label.selected.major-v-playing {
+            fill: #fff;
+        }
+
         .note-center-background {
             fill: #292e34;
             stroke: #abb4bc;
-            stroke-width: 1;
+            stroke-width: 1.25;
         }
 
         .note-center {
@@ -224,8 +272,8 @@
             top: 50%;
             left: 50%;
             display: flex;
-            width: 38px;
-            height: 38px;
+            width: 34px;
+            height: 34px;
             flex-direction: column;
             align-items: center;
             justify-content: center;
@@ -261,12 +309,32 @@
             box-shadow: 0 0 0 1px #fff, 0 4px 6px rgba(0,0,0,0.3);
         }
 
+        button.note-btn.borrowed-root,
+        button.note-btn.major-v-root {
+            border-color: #ffb74d;
+        }
+
+        button.note-btn.borrowed-root .note-degree,
+        button.note-btn.major-v-root .note-degree {
+            color: #ffd08c;
+        }
+
+        button.note-btn.borrowed-root:not(.playing),
+        button.note-btn.major-v-root:not(.playing) {
+            box-shadow: 0 0 0 2px #ffb74d, 0 4px 6px rgba(0,0,0,0.3);
+        }
+
         button.note-btn.playing {
             border-color: #fff !important;
             outline: 2px solid #fff;
             transform: scale(0.9);
             box-shadow: 0 0 15px rgba(255, 255, 255, 0.6);
             transition: all 0.1s ease;
+        }
+
+        button.note-btn.borrowed-root.playing,
+        button.note-btn.major-v-root.playing {
+            box-shadow: 0 0 0 2px #ffb74d, 0 0 15px rgba(255, 255, 255, 0.6);
         }
 
         .alternate-chords {
@@ -480,7 +548,6 @@
             <button type="button" class="alternate-chord-btn" data-quality="dim">Dim</button>
             <button type="button" class="alternate-chord-btn" data-quality="sus2">Sus2</button>
             <button type="button" class="alternate-chord-btn" data-quality="sus4">Sus4</button>
-            <button type="button" class="alternate-chord-btn" data-quality="majorV" aria-label="Major V chord for the fifth scale degree" title="Major chord on scale degree five" hidden disabled>Maj V</button>
         </div>
         <p id="chordNotes" aria-live="polite"></p>
         <div class="instrument-buttons">
@@ -504,6 +571,6 @@
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
-    <script src="app.js?v=chord-app-v10"></script>
+    <script src="app.js?v=chord-app-v11"></script>
 </body>
 </html>

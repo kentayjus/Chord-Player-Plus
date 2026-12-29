@@ -6,7 +6,6 @@ const sustainToggle = document.querySelector('#sustainToggle');
 const keySelect = document.querySelector('#keySelect');
 const modeSelect = document.querySelector('#modeSelect');
 const matchKeyToggle = document.querySelector('#matchKeyToggle');
-const majorVButton = document.querySelector('[data-quality="majorV"]');
 const audioStatus = document.querySelector('#audioStatus');
 const chordNotesDisplay = document.querySelector('#chordNotes');
 const pianoToggle = document.querySelector('#pianoToggle');
@@ -99,9 +98,9 @@ function createNoteQualitySegments(button) {
     svg.classList.add('note-quality-map');
 
     const definitions = [
-        { quality: 'major', label: 'Maj', start: -150, end: -30 },
-        { quality: 'minor', label: 'Min', start: -30, end: 90 },
-        { quality: 'dim', label: 'Dim', start: 90, end: 210 }
+        { quality: 'major', label: 'MAJ', start: -150, end: -30 },
+        { quality: 'minor', label: 'MIN', start: -30, end: 90 },
+        { quality: 'dim', label: 'DIM', start: 90, end: 210 }
     ];
     const center = 36;
     const radius = 34;
@@ -119,13 +118,13 @@ function createNoteQualitySegments(button) {
         const path = document.createElementNS(svgNamespace, 'path');
         path.setAttribute('d', `M ${center} ${center} L ${start.x} ${start.y} A ${radius} ${radius} 0 0 1 ${end.x} ${end.y} Z`);
         path.dataset.quality = definition.quality;
-        path.classList.add('quality-segment');
+        path.classList.add('quality-segment', `segment-${definition.quality}`);
         svg.append(path);
 
         const middle = pointAt((definition.start + definition.end) / 2);
         const label = document.createElementNS(svgNamespace, 'text');
-        label.setAttribute('x', String(center + (middle.x - center) * 0.77));
-        label.setAttribute('y', String(center + (middle.y - center) * 0.77));
+        label.setAttribute('x', String(center + (middle.x - center) * 0.84));
+        label.setAttribute('y', String(center + (middle.y - center) * 0.84));
         label.textContent = definition.label;
         label.dataset.quality = definition.quality;
         label.classList.add('quality-label');
@@ -135,7 +134,7 @@ function createNoteQualitySegments(button) {
     const centerCircle = document.createElementNS(svgNamespace, 'circle');
     centerCircle.setAttribute('cx', String(center));
     centerCircle.setAttribute('cy', String(center));
-    centerCircle.setAttribute('r', '19');
+    centerCircle.setAttribute('r', '16.5');
     centerCircle.classList.add('note-center-background');
     svg.append(centerCircle);
 
@@ -148,11 +147,17 @@ function createNoteQualitySegments(button) {
 }
 
 function updateSelectedSegment(button = noteButtons.find(item => item.dataset.note === selectedNote)) {
-    const selectedSegment = ['major', 'minor', 'dim'].includes(selectedQuality)
-        ? selectedQuality
-        : null;
+    const selectedSegment = selectedQuality === 'majorV'
+        ? 'major'
+        : (['major', 'minor', 'dim'].includes(selectedQuality) ? selectedQuality : null);
     button?.querySelectorAll('.quality-segment').forEach(segment => {
-        segment.classList.toggle('selected', segment.dataset.quality === selectedSegment);
+        const isSelected = segment.dataset.quality === selectedSegment;
+        const isMajorV = isSelected && selectedQuality === 'majorV';
+        segment.classList.toggle('selected', isSelected);
+        segment.classList.toggle('major-v-playing', isMajorV);
+        const label = button.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
+        label.classList.toggle('selected', isSelected);
+        label.classList.toggle('major-v-playing', isMajorV);
     });
 }
 
@@ -235,18 +240,13 @@ function matchSelectedQualityToKey() {
     return true;
 }
 
-function updateMajorVOption() {
+function normalizeMajorVSelection() {
     const available = modeSelect.value === 'minor' && matchKeyToggle.checked;
-    majorVButton.hidden = !available;
-    majorVButton.disabled = !available;
-
-    if (!available && selectedQuality === 'majorV') {
+    const isFifthDegree = selectedNote
+        && getScaleContext().degrees[noteOffsets[selectedNote]] === '5';
+    if ((!available || !isFifthDegree) && selectedQuality === 'majorV') {
         selectedQuality = 'major';
         updateSelectedSegment();
-    }
-    if (!available && pendingAlternateQuality === 'majorV') {
-        pendingAlternateQuality = null;
-        setSelection(alternateButtons, null);
     }
 }
 
@@ -284,12 +284,23 @@ function updateNoteButtonLabels() {
         button.querySelector('.note-name').textContent = buttonName;
         button.querySelector('.note-degree').textContent = degree;
         button.classList.toggle('has-alias', !isInScale && Boolean(chromaticAliases[pitch]));
+        const isBorrowedRoot = modeSelect.value === 'major'
+            && borrowedPitches.includes(pitch)
+            && !isInScale;
+        const isMajorVRoot = modeSelect.value === 'minor'
+            && matchKeyToggle.checked
+            && degree === '5';
+        button.classList.toggle('borrowed-root', isBorrowedRoot);
+        button.classList.toggle('major-v-root', isMajorVRoot);
         const recommendedQuality = matchKeyToggle.checked ? quality : null;
         button.querySelectorAll('.quality-segment').forEach(segment => {
             const isRecommended = segment.dataset.quality === recommendedQuality;
+            const isMajorVOption = isMajorVRoot && segment.dataset.quality === 'major';
             segment.classList.toggle('key-match', isRecommended);
+            segment.classList.toggle('major-v-option', isMajorVOption);
             const label = button.querySelector(`.quality-label[data-quality="${segment.dataset.quality}"]`);
             label.classList.toggle('key-match', isRecommended);
+            label.classList.toggle('major-v-option', isMajorVOption);
         });
         const qualityLabel = matchKeyToggle.checked && quality ? `, ${quality} is the key-matched chord` : '';
         button.setAttribute('aria-label', `${buttonName}, scale degree ${degree}. Tap the upper segment for major, lower-left for diminished, or lower-right for minor${qualityLabel}. Keyboard: up for major, left for diminished, right for minor.`);
@@ -519,16 +530,23 @@ function selectAlternateButton(button) {
     updateStatusForSelection();
 }
 
+function chordQualityForNote(button, quality) {
+    const isFifthInMinorKey = modeSelect.value === 'minor'
+        && matchKeyToggle.checked
+        && getScaleContext().degrees[noteOffsets[button.dataset.note]] === '5';
+    return quality === 'major' && isFifthInMinorKey ? 'majorV' : quality;
+}
+
 function selectNoteButton(button, quality) {
     selectedNote = button.dataset.note;
-    selectedQuality = quality;
+    selectedQuality = chordQualityForNote(button, quality);
     if (pendingAlternateQuality) {
         pendingAlternateQuality = null;
         setSelection(alternateButtons, null);
     }
     setSelection(noteButtons, button);
     updateSelectedSegment(button);
-    updateMajorVOption();
+    normalizeMajorVSelection();
     updateStatusForSelection();
     updateChordDisplay();
     updatePlayback();
@@ -763,12 +781,7 @@ function beginPress(button, pointerId, event) {
     }
 
     const noteQuality = qualityAtNotePosition(button, event);
-    const chordQuality = pendingAlternateQuality ?? noteQuality;
-    if (chordQuality === 'majorV'
-        && getScaleContext().degrees[noteOffsets[button.dataset.note]] !== '5') {
-        updateStatus('Major V is available only on the fifth degree of a minor key.');
-        return;
-    }
+    const chordQuality = chordQualityForNote(button, pendingAlternateQuality ?? noteQuality);
 
     const stopSustaining = sustainToggle.checked
         && sustained
@@ -860,14 +873,14 @@ alternateButtons.forEach(button => {
     button.setAttribute('aria-pressed', 'false');
     bindButton(button);
 });
-updateMajorVOption();
+normalizeMajorVSelection();
 updateNoteButtonLabels();
 updateChordDisplay();
 updateStatusForSelection();
 
 keySelect.addEventListener('change', () => {
     matchSelectedQualityToKey();
-    updateMajorVOption();
+    normalizeMajorVSelection();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
@@ -875,7 +888,7 @@ keySelect.addEventListener('change', () => {
 });
 modeSelect.addEventListener('change', () => {
     matchSelectedQualityToKey();
-    updateMajorVOption();
+    normalizeMajorVSelection();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
@@ -888,7 +901,7 @@ sustainToggle.addEventListener('change', () => {
 });
 matchKeyToggle.addEventListener('change', () => {
     matchSelectedQualityToKey();
-    updateMajorVOption();
+    normalizeMajorVSelection();
     updateNoteButtonLabels();
     updateChordDisplay();
     updateStatusForSelection();
