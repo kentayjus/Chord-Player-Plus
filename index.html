@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chord Player</title>
+    <!-- Include Tone.js library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e1e;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            width: 240px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #2a2a2a;
+            padding: 15px 12px; /* Decreased container padding */
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .controls {
+            margin-bottom: 15px; /* Decreased margin */
+            width: 100%;
+            text-align: center;
+        }
+
+        select {
+            padding: 8px 12px;
+            font-size: 14px;
+            background: #444;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* Quality Selector Row */
+        .quality-grid {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 20px; /* Decreased margin */
+        }
+
+        /* Base Circular Buttons styling */
+        button {
+            width: 55px;  /* Slightly smaller buttons to fit tighter gaps */
+            height: 55px;
+            border-radius: 50%;
+            font-size: 15px;
+            font-weight: bold;
+            background-color: #333;
+            color: white;
+            border: 2px solid #555;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Quality Toggle Active State */
+        button.quality-btn:hover:not(.active) {
+            background-color: #4a4a4a;
+        }
+
+        button.quality-btn.active {
+            background-color: #ff9800 !important;
+            border-color: #ffa726 !important;
+            color: #111 !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 12px rgba(255, 152, 0, 0.6);
+            z-index: 2;
+        }
+
+        /* --- NOTE GRID (3 Columns x 4 Rows) --- */
+        .note-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 columns */
+            gap: 10px; /* Decreased padding/gap between buttons */
+            justify-items: center;
+            width: 100%;
+        }
+
+        button.note-btn {
+            font-size: 16px;
+        }
+
+        /* Note Animations */
+        button.note-btn:hover {
+            background-color: #007acc;
+            border-color: #0098ff;
+            transform: translateY(-2px);
+        }
+
+        button.note-btn.active {
+            background-color: #ff9800;
+            border-color: #ffa726;
+            color: #111;
+            box-shadow: 0 0 12px rgba(255, 152, 0, 0.6);
+        }
+
+        button.note-btn.playing {
+            background-color: #4caf50 !important;
+            border-color: #81c784 !important;
+            transform: scale(0.9);
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.8);
+            transition: all 0.1s ease;
+        }
+
+        #audioStatus {
+            min-height: 2.5em;
+            margin: 14px 0 0;
+            color: #bbb;
+            font-size: 12px;
+            line-height: 1.3;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- Instrument Selector -->
+        <div class="controls">
+            <select id="instrumentSelect">
+                <option value="synth">Basic Synth</option>
+                <option value="amSynth">AM Synth</option>
+                <option value="fmSynth">FM Synth</option>
+                <option value="piano">Soft Piano</option>
+                <option value="strings">String Ensemble</option>
+                <option value="orchestra">Full Orchestra</option>
+                <option value="orchestraBass">Orchestra + Bass</option>
+                <option value="bassBoost">Bass-Boosted Synth</option>
+            </select>
+        </div>
+
+        <!-- Chord Quality Mode Selectors (Top Row) -->
+        <div class="quality-grid">
+            <button class="quality-btn active" data-quality="major">Maj</button>
+            <button class="quality-btn" data-quality="minor">Min</button>
+            <button class="quality-btn" data-quality="dim">Dim</button>
+        </div>
+
+        <!-- Note Buttons Grid (3x4) -->
+        <div class="note-grid">
+            <button class="note-btn" data-note="C">C</button>
+            <button class="note-btn" data-note="C#">C#</button>
+            <button class="note-btn" data-note="D">D</button>
+            <button class="note-btn" data-note="D#">D#</button>
+            <button class="note-btn" data-note="E">E</button>
+            <button class="note-btn" data-note="F">F</button>
+            <button class="note-btn" data-note="F#">F#</button>
+            <button class="note-btn" data-note="G">G</button>
+            <button class="note-btn" data-note="G#">G#</button>
+            <button class="note-btn" data-note="A">A</button>
+            <button class="note-btn" data-note="A#">A#</button>
+            <button class="note-btn" data-note="B">B</button>
+        </div>
+        <p id="audioStatus" role="status" aria-live="polite">Select a key, then hold either button to play.</p>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
