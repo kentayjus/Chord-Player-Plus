@@ -36,6 +36,21 @@
             text-align: center;
         }
 
+        .key-mode-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .key-mode-controls label {
+            display: grid;
+            gap: 4px;
+            color: #bbb;
+            font-size: 11px;
+            text-align: left;
+        }
+
         select {
             max-width: 100%;
             padding: 8px 12px;
@@ -99,6 +114,23 @@
 
         button.note-btn {
             font-size: 16px;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .note-name {
+            line-height: 1;
+        }
+
+        .note-degree {
+            color: #bbb;
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        button.note-btn.active .note-degree,
+        button.note-btn.playing .note-degree {
+            color: inherit;
         }
 
         /* Note Animations */
@@ -217,6 +249,35 @@
                 <option value="orchestraBass">Orchestra + Bass</option>
                 <option value="bassBoost">Bass-Boosted Synth</option>
             </select>
+            <div class="key-mode-controls">
+                <label>Key
+                    <select id="keySelect">
+                        <option value="C">C</option>
+                        <option value="Db">D♭</option>
+                        <option value="D">D</option>
+                        <option value="Eb">E♭</option>
+                        <option value="E">E</option>
+                        <option value="F">F</option>
+                        <option value="F#">F♯</option>
+                        <option value="G">G</option>
+                        <option value="Ab">A♭</option>
+                        <option value="A">A</option>
+                        <option value="Bb">B♭</option>
+                        <option value="B">B</option>
+                    </select>
+                </label>
+                <label>Mode
+                    <select id="modeSelect">
+                        <option value="major">Major</option>
+                        <option value="dorian">Dorian</option>
+                        <option value="phrygian">Phrygian</option>
+                        <option value="lydian">Lydian</option>
+                        <option value="mixolydian">Mixolydian</option>
+                        <option value="minor">Minor</option>
+                        <option value="locrian">Locrian</option>
+                    </select>
+                </label>
+            </div>
         </div>
 
         <!-- Chord Quality Mode Selectors (Top Row) -->
@@ -228,18 +289,18 @@
 
         <!-- Note Buttons Grid (3x4) -->
         <div class="note-grid">
-            <button class="note-btn" data-note="C">C</button>
-            <button class="note-btn" data-note="C#">C#</button>
-            <button class="note-btn" data-note="D">D</button>
-            <button class="note-btn" data-note="D#">D#</button>
-            <button class="note-btn" data-note="E">E</button>
-            <button class="note-btn" data-note="F">F</button>
-            <button class="note-btn" data-note="F#">F#</button>
-            <button class="note-btn" data-note="G">G</button>
-            <button class="note-btn" data-note="G#">G#</button>
-            <button class="note-btn" data-note="A">A</button>
-            <button class="note-btn" data-note="A#">A#</button>
-            <button class="note-btn" data-note="B">B</button>
+            <button class="note-btn" data-note="C" aria-label="C"><span class="note-name">C</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="C#" aria-label="C sharp"><span class="note-name">C#</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="D" aria-label="D"><span class="note-name">D</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="D#" aria-label="D sharp"><span class="note-name">D#</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="E" aria-label="E"><span class="note-name">E</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="F" aria-label="F"><span class="note-name">F</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="F#" aria-label="F sharp"><span class="note-name">F#</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="G" aria-label="G"><span class="note-name">G</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="G#" aria-label="G sharp"><span class="note-name">G#</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="A" aria-label="A"><span class="note-name">A</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="A#" aria-label="A sharp"><span class="note-name">A#</span><span class="note-degree"></span></button>
+            <button class="note-btn" data-note="B" aria-label="B"><span class="note-name">B</span><span class="note-degree"></span></button>
         </div>
         <p id="chordNotes" aria-live="polite">Choose a key and chord quality to see the notes.</p>
         <div class="instrument-buttons">
