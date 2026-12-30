@@ -36,10 +36,11 @@
             --center-minor-bg: #ead6ff;
             --center-dim-bg: #fef0b8;
             --center-default-bg: #d9e7f3;
+            --note-default-color: #0f172a;
             --note-major-color: #14532d;
             --note-minor-color: #4c1d95;
             --note-dim-color: #713f12;
-            --degree-color: #0d2747;
+            --degree-color: #1d4ed8;
             --ext-bg: #21384e;
             --ext-border: #78a5cc;
             --ext-active-bg: #38bdf8;
@@ -135,9 +136,51 @@
             display: grid;
             gap: 4px;
             color: var(--text-muted);
-            font-size: 11px;
+            font-size: 21px;
             text-align: left;
             font-weight: 600;
+        }
+
+        #keySelect {
+            font-size: 18px;
+            font-weight: 700;
+            padding: 10px 14px;
+        }
+
+        .volume-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+            padding: 8px 14px;
+            border-radius: 16px;
+            background: rgba(18, 32, 48, 0.55);
+            border: 1px solid rgba(122, 163, 199, 0.45);
+        }
+
+        .volume-row label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .volume-row input[type="range"] {
+            flex: 1 1 auto;
+            accent-color: #38bdf8;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .volume-value {
+            min-width: 42px;
+            text-align: right;
+            font-size: 13px;
+            font-weight: 700;
+            color: #ffd166;
         }
 
         .switch-option {
@@ -209,10 +252,10 @@
 
         /* Base Circular Buttons styling */
         button {
-            width: 55px;
-            height: 55px;
+            width: 65px;
+            height: 65px;
             border-radius: 50%;
-            font-size: 15px;
+            font-size: 35px;
             font-weight: bold;
             background-color: var(--ext-bg);
             color: var(--text-primary);
@@ -320,6 +363,7 @@
             stroke: #0b1624;
             stroke-width: 2.2px;
             stroke-linejoin: round;
+            margin-top: 10px;
         }
 
         .quality-label.key-match {
@@ -392,12 +436,12 @@
             top: 50%;
             left: 50%;
             display: flex;
-            width: 42px;
-            height: 42px;
+            width: 58px;
+            height: 58px;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 1px;
+            gap: 2px;
             border-radius: 50%;
             background: transparent;
             transform: translate(-50%, -50%);
@@ -405,8 +449,9 @@
         }
 
         .note-name {
-            color: var(--degree-color);
-            font-size: clamp(14px, 1.8vw, 19px);
+            color: var(--note-default-color);
+            font-size: clamp(17px, 2.3vw, 24px);
+            font-weight: 800;
             line-height: 1;
             white-space: nowrap;
         }
@@ -424,18 +469,23 @@
         }
 
         button.note-btn.has-alias .note-name {
-            font-size: clamp(10px, 1.3vw, 13px);
+            font-size: clamp(12px, 1.6vw, 16px);
         }
 
         .note-degree {
             background: none;
-            padding: 0;
+            padding: 0 3px;
             border-radius: 0;
             color: var(--degree-color);
-            font-size: clamp(11px, 1.5vw, 15px);
-            font-weight: 800;
+            font-size: clamp(16px, 2.2vw, 23px);
+            font-weight: 900;
+            letter-spacing: 0.2px;
             line-height: 1;
-            min-height: 12px;
+            min-height: 16px;
+            text-shadow:
+                -1px 0 0 rgba(255, 255, 255, 0.92),
+                1px 0 0 rgba(255, 255, 255, 0.92),
+                0 1px 2px rgba(15, 23, 42, 0.45);
         }
 
         button.note-btn:hover:not(.playing) {
@@ -455,21 +505,20 @@
         }
 
         .chord-options {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 8px;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
             width: min(100%, 960px);
             margin-top: 4px;
         }
 
         button.chord-option-btn {
-            width: auto;
-            min-width: 64px;
-            height: 38px;
+            width: 100%;
+            min-width: 0;
+            height: 46px;
             padding: 0 12px;
-            border-radius: 10px;
-            font-size: 12px;
+            border-radius: 12px;
+            font-size: clamp(13px, 1.6vw, 16px);
             background-color: var(--ext-bg);
             border-color: var(--ext-border);
             color: var(--text-primary);
@@ -616,24 +665,30 @@
             white-space: pre;
         }
 
+        @media (max-width: 520px) {
+            .chord-options {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width: 310px) {
             .note-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
-		
-		/* Fallback using the button's active/pressed state shown in DevTools */
-button.note-btn.active .quality-label.selected,
-button.note-btn.active .quality-label.selected textPath,
-button.note-btn.active .quality-label.selected tspan,
-button.note-btn[aria-pressed="true"] .quality-label.selected,
-button.note-btn[aria-pressed="true"] .quality-label.selected textPath,
-button.note-btn[aria-pressed="true"] .quality-label.selected tspan {
-    fill: #052e16 !important;
-    stroke: #bbf7d0 !important;
-    stroke-width: 0.75px !important;
-    paint-order: stroke fill !important;
-}
+
+        /* Fallback using the button's active/pressed state shown in DevTools */
+        button.note-btn.active .quality-label.selected,
+        button.note-btn.active .quality-label.selected textPath,
+        button.note-btn.active .quality-label.selected tspan,
+        button.note-btn[aria-pressed="true"] .quality-label.selected,
+        button.note-btn[aria-pressed="true"] .quality-label.selected textPath,
+        button.note-btn[aria-pressed="true"] .quality-label.selected tspan {
+            fill: #052e16 !important;
+            stroke: #bbf7d0 !important;
+            stroke-width: 0.75px !important;
+            paint-order: stroke fill !important;
+        }
     </style>
 </head>
 <body>
@@ -678,16 +733,16 @@ button.note-btn[aria-pressed="true"] .quality-label.selected tspan {
                 <label>Key
                     <select id="keySelect">
                         <option value="C">C</option>
-                        <option value="Db">D♭</option>
+                        <option value="Db">C#/Db</option>
                         <option value="D">D</option>
-                        <option value="Eb">E♭</option>
+                        <option value="Eb">D#/Eb</option>
                         <option value="E">E</option>
                         <option value="F">F</option>
-                        <option value="F#">F♯</option>
+                        <option value="F#">F#/Gb</option>
                         <option value="G">G</option>
-                        <option value="Ab">A♭</option>
+                        <option value="Ab">G#/Ab</option>
                         <option value="A">A</option>
-                        <option value="Bb">B♭</option>
+                        <option value="Bb">A#/Bb</option>
                         <option value="B">B</option>
                     </select>
                 </label>
@@ -697,6 +752,11 @@ button.note-btn[aria-pressed="true"] .quality-label.selected tspan {
                         <option value="minor">Minor</option>
                     </select>
                 </label>
+            </div>
+            <div class="volume-row">
+                <label for="appVolumeSlider">App Volume</label>
+                <input id="appVolumeSlider" type="range" min="0" max="100" value="85" aria-label="App volume">
+                <span class="volume-value" id="appVolumeValue">85%</span>
             </div>
         </div>
 
@@ -744,6 +804,103 @@ button.note-btn[aria-pressed="true"] .quality-label.selected tspan {
         <p id="audioStatus" role="status" aria-live="polite">Select a note segment to play.</p>
     </div>
 
+    <script>
+        (() => {
+            // App-only volume control (wraps Web Audio GainNodes created by this page)
+            const slider = document.getElementById('appVolumeSlider');
+            const valueLabel = document.getElementById('appVolumeValue');
+            const gains = new Set();
+            let appVolume = slider ? Number(slider.value) / 100 : 0.85;
+
+            const applyAppVolume = () => {
+                if (valueLabel) valueLabel.textContent = `${Math.round(appVolume * 100)}%`;
+                gains.forEach(({ node, baseGain }) => {
+                    try {
+                        node.gain.value = baseGain * appVolume;
+                    } catch (_) {}
+                });
+                if (window.Tone && Tone.Destination && Tone.Destination.volume) {
+                    try {
+                        Tone.Destination.mute = appVolume === 0;
+                        Tone.Destination.volume.value = appVolume === 0 ? -Infinity : Tone.gainToDb(appVolume);
+                    } catch (_) {}
+                }
+            };
+
+            const origCreateGain = AudioContext.prototype.createGain;
+            AudioContext.prototype.createGain = function (...args) {
+                const gainNode = origCreateGain.apply(this, args);
+                const entry = { node: gainNode, baseGain: gainNode.gain.value ?? 1 };
+                gains.add(entry);
+                gainNode.gain.value = entry.baseGain * appVolume;
+                return gainNode;
+            };
+
+            if (slider) {
+                slider.addEventListener('input', () => {
+                    appVolume = Number(slider.value) / 100;
+                    applyAppVolume();
+                });
+            }
+            window.addEventListener('pointerdown', applyAppVolume, { once: true });
+
+            // Key-aware button ordering
+            const NOTE_TO_SEMITONE = {
+                C: 0, 'C#': 1, Db: 1,
+                D: 2, 'D#': 3, Eb: 3,
+                E: 4,
+                F: 5, 'F#': 6, Gb: 6,
+                G: 7, 'G#': 8, Ab: 8,
+                A: 9, 'A#': 10, Bb: 10,
+                B: 11
+            };
+
+            const INTERVAL_ORDER = {
+                0: 1,   // 1
+                2: 2,   // 2
+                3: 3,   // b3
+                4: 4,   // 3
+                5: 5,   // 4
+                7: 6,   // 5
+                8: 7,   // b6
+                9: 8,   // 6
+                10: 9,  // b7
+                11: 10, // 7
+                1: 11,  // #1 / b2
+                6: 12   // #4 / b5
+            };
+
+            const grid = document.querySelector('.note-grid');
+            const keySelect = document.getElementById('keySelect');
+            const modeSelect = document.getElementById('modeSelect');
+            if (!grid || !keySelect) return;
+
+            const buttons = Array.from(grid.querySelectorAll('button.note-btn'));
+
+            const applyKeyOrder = () => {
+                const rootSemi = NOTE_TO_SEMITONE[keySelect.value] ?? 0;
+                buttons.forEach((btn) => {
+                    const note = btn.dataset.note;
+                    const noteSemi = NOTE_TO_SEMITONE[note];
+                    if (noteSemi === undefined) return;
+                    const interval = (noteSemi - rootSemi + 12) % 12;
+                    btn.style.order = String(INTERVAL_ORDER[interval] ?? 99);
+                });
+            };
+
+            applyKeyOrder();
+            keySelect.addEventListener('change', applyKeyOrder);
+            if (modeSelect) modeSelect.addEventListener('change', applyKeyOrder);
+
+            const observer = new MutationObserver(applyKeyOrder);
+            buttons.forEach((btn) => {
+                const degreeEl = btn.querySelector('.note-degree');
+                if (degreeEl) {
+                    observer.observe(degreeEl, { childList: true, characterData: true, subtree: true });
+                }
+            });
+        })();
+    </script>
     <script src="app.js?v=chord-app-v19"></script>
 </body>
 </html>
