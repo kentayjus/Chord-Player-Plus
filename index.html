@@ -885,8 +885,8 @@
                 11: 12  // 7
             };
 
-            // Grouped key order: 1..7 matching the key together, then b3, b6, b7, then #1 and #4
-            const GROUPED_KEY_ORDER = {
+            // Grouped major key order: 1..7 in key, then b3, b6, b7, then #1 and #4
+            const MAJOR_GROUPED_KEY_ORDER = {
                 0: 1,   // 1
                 2: 2,   // 2
                 4: 3,   // 3
@@ -897,6 +897,22 @@
                 3: 8,   // b3
                 8: 9,   // b6
                 10: 10, // b7
+                1: 11,  // #1 / b2
+                6: 12   // #4 / b5
+            };
+
+            // Grouped minor key order: 1, 2, b3, 4, 5, b6, b7 in key, then 3, 6, 7, then #1 and #4
+            const MINOR_GROUPED_KEY_ORDER = {
+                0: 1,   // 1
+                2: 2,   // 2
+                3: 3,   // b3
+                5: 4,   // 4
+                7: 5,   // 5
+                8: 6,   // b6
+                10: 7,  // b7
+                4: 8,   // 3
+                9: 9,   // 6
+                11: 10, // 7
                 1: 11,  // #1 / b2
                 6: 12   // #4 / b5
             };
