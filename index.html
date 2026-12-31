@@ -717,10 +717,12 @@
                     <option value="6">6</option>
                 </select>
                 <div class="playback-switches">
-                    <label class="switch-option">
-                        <input type="checkbox" id="matchKeyToggle" role="switch" checked>
+                    <!-- Hidden checkbox kept permanently checked so app.js always highlights the selected key -->
+                    <input type="checkbox" id="matchKeyToggle" role="switch" checked hidden aria-hidden="true">
+                    <label class="switch-option" title="Toggle between grouped key order (1-7, then b3/b6/b7) and chromatic order">
+                        <input type="checkbox" id="layoutModeToggle" role="switch" checked>
                         <span class="switch-track" aria-hidden="true"></span>
-                        <span>Match Key</span>
+                        <span>Group Key</span>
                     </label>
                     <label class="switch-option">
                         <input type="checkbox" id="arpeggioToggle" role="switch">
@@ -844,6 +846,18 @@
             }
             window.addEventListener('pointerdown', applyAppVolume, { once: true });
 
+            // Keep #matchKeyToggle permanently locked ON for key-highlighting in app.js
+            const matchKeyToggle = document.getElementById('matchKeyToggle');
+            if (matchKeyToggle) {
+                matchKeyToggle.checked = true;
+                const lockOn = (e) => {
+                    matchKeyToggle.checked = true;
+                    e.stopImmediatePropagation();
+                };
+                matchKeyToggle.addEventListener('change', lockOn, true);
+                matchKeyToggle.addEventListener('click', lockOn, true);
+            }
+
             // Key-aware button ordering
             const NOTE_TO_SEMITONE = {
                 C: 0, 'C#': 1, Db: 1,
@@ -855,42 +869,65 @@
                 B: 11
             };
 
-            const INTERVAL_ORDER = {
-0: 1,   // 1
-    1: 2,   // #1 / b2 (between 1 and 2)
-    2: 3,   // 2
-    3: 4,   // b3 (between 2 and 3)
-    4: 5,   // 3
-    5: 6,   // 4
-    6: 7,   // #4 / b5 (between 4 and 5)
-    7: 8,   // 5
-    8: 9,   // b6 (between 5 and 6)
-    9: 10,  // 6
-    10: 11, // b7 (between 6 and 7)
-    11: 12  // 7
+            // Full chromatic order: 1, #1, 2, b3, 3, 4, #4, 5, b6, 6, b7, 7
+            const CHROMATIC_ORDER = {
+                0: 1,   // 1
+                1: 2,   // #1 / b2
+                2: 3,   // 2
+                3: 4,   // b3
+                4: 5,   // 3
+                5: 6,   // 4
+                6: 7,   // #4 / b5
+                7: 8,   // 5
+                8: 9,   // b6
+                9: 10,  // 6
+                10: 11, // b7
+                11: 12  // 7
+            };
+
+            // Grouped key order: 1..7 matching the key together, then b3, b6, b7, then #1 and #4
+            const GROUPED_KEY_ORDER = {
+                0: 1,   // 1
+                2: 2,   // 2
+                4: 3,   // 3
+                5: 4,   // 4
+                7: 5,   // 5
+                9: 6,   // 6
+                11: 7,  // 7
+                3: 8,   // b3
+                8: 9,   // b6
+                10: 10, // b7
+                1: 11,  // #1 / b2
+                6: 12   // #4 / b5
             };
 
             const grid = document.querySelector('.note-grid');
             const keySelect = document.getElementById('keySelect');
             const modeSelect = document.getElementById('modeSelect');
+            const layoutModeToggle = document.getElementById('layoutModeToggle');
             if (!grid || !keySelect) return;
 
             const buttons = Array.from(grid.querySelectorAll('button.note-btn'));
 
             const applyKeyOrder = () => {
                 const rootSemi = NOTE_TO_SEMITONE[keySelect.value] ?? 0;
+                const orderMap = layoutModeToggle && layoutModeToggle.checked
+                    ? GROUPED_KEY_ORDER
+                    : CHROMATIC_ORDER;
+
                 buttons.forEach((btn) => {
                     const note = btn.dataset.note;
                     const noteSemi = NOTE_TO_SEMITONE[note];
                     if (noteSemi === undefined) return;
                     const interval = (noteSemi - rootSemi + 12) % 12;
-                    btn.style.order = String(INTERVAL_ORDER[interval] ?? 99);
+                    btn.style.order = String(orderMap[interval] ?? 99);
                 });
             };
 
             applyKeyOrder();
             keySelect.addEventListener('change', applyKeyOrder);
             if (modeSelect) modeSelect.addEventListener('change', applyKeyOrder);
+            if (layoutModeToggle) layoutModeToggle.addEventListener('change', applyKeyOrder);
 
             const observer = new MutationObserver(applyKeyOrder);
             buttons.forEach((btn) => {
