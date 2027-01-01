@@ -100,51 +100,125 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 16px;
             width: 100%;
+            flex-wrap: wrap;
         }
 
-        .instrument-row #instrumentSelect {
-            flex: 1 1 0;
-            max-width: 240px;
+        .instrument-picker {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex: 1 1 220px;
+            max-width: 340px;
             min-width: 0;
         }
 
-        .instrument-row #octaveSelect {
-            flex: 0 0 46px;
-            width: 46px;
-            min-width: 46px;
-            padding: 8px 5px;
-            text-align: center;
+        button.instrument-cycle-btn {
+            width: 34px;
+            height: 36px;
+            flex: 0 0 34px;
+            padding: 0;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            line-height: 1;
+            box-shadow: none;
+            border-width: 1px;
+            background-color: var(--control-bg);
+            border-color: var(--control-border);
+            color: var(--text-primary);
         }
 
-        .playback-switches {
+        button.instrument-cycle-btn:hover {
+            background-color: var(--ext-bg);
+        }
+
+        .instrument-picker #instrumentSelect {
+            flex: 1 1 auto;
+            max-width: none;
+            min-width: 0;
+        }
+
+        .octave-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 2px;
+            background: transparent;
+            border: none;
+        }
+
+        .octave-label {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-primary);
+            min-width: 22px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .octave-steppers {
             display: flex;
             flex-direction: column;
-            align-items: flex-start;
-            gap: 7px;
+            gap: 3px;
+        }
+
+        button.octave-step-btn {
+            width: 40px;
+            height: 20px;
+            padding: 0;
+            border-radius: 7px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            line-height: 1;
+            box-shadow: none;
+            border-width: 1px;
+            background-color: var(--control-bg);
+            border-color: var(--control-border);
+            color: var(--text-primary);
+        }
+
+        button.octave-step-btn:hover:not(:disabled) {
+            background-color: var(--ext-bg);
+        }
+
+        button.octave-step-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
         }
 
         .key-mode-controls {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            grid-template-columns: 0.75fr 1.5fr 0.75fr;
+            gap: 8px;
             margin-top: 10px;
+            align-items: end;
         }
 
         .key-mode-controls label {
             display: grid;
             gap: 4px;
             color: var(--text-muted);
-            font-size: 21px;
-            text-align: left;
+            font-size: clamp(14px, 2vw, 20px);
+            text-align: center;
             font-weight: 600;
+            min-width: 0;
         }
 
-        #keySelect {
-            font-size: 18px;
+        #keySelect,
+        #modeSelect,
+        #accidentalSelect {
+            width: 100%;
+            max-width: none;
+            min-width: 0;
+            box-sizing: border-box;
+            font-size: clamp(13px, 1.9vw, 18px);
             font-weight: 700;
-            padding: 10px 14px;
+            padding: 10px 8px;
+            text-align: center;
+            text-align-last: center;
         }
 
         .volume-row {
@@ -185,10 +259,12 @@
 
         .switch-option {
             display: inline-flex !important;
+            flex-direction: column;
             align-items: center;
-            gap: 6px !important;
+            gap: 4px !important;
             color: var(--text-primary) !important;
             font-size: 11px !important;
+            line-height: 1.1;
             white-space: nowrap;
             cursor: pointer;
         }
@@ -202,10 +278,13 @@
 
         .switch-track {
             position: relative;
-            width: 34px;
-            height: 20px;
-            flex: 0 0 34px;
-            border-radius: 999px;
+            display: inline-block;
+            width: 44px !important;
+            min-width: 44px !important;
+            height: 22px !important;
+            flex: 0 0 44px !important;
+            aspect-ratio: auto !important;
+            border-radius: 999px !important;
             background: #486885;
             border: 1px solid #7aa3c7;
             box-sizing: border-box;
@@ -216,9 +295,9 @@
             position: absolute;
             top: 2px;
             left: 2px;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
+            width: 18px;
+            height: 16px;
+            border-radius: 999px;
             background: #f4f8fb;
             content: "";
             transition: transform 0.18s ease;
@@ -230,7 +309,7 @@
         }
 
         .switch-option input:checked + .switch-track::after {
-            transform: translateX(14px);
+            transform: translateX(20px);
         }
 
         .switch-option input:focus-visible + .switch-track {
@@ -689,6 +768,22 @@
             stroke-width: 0.75px !important;
             paint-order: stroke fill !important;
         }
+		
+		.switch-option input[type="checkbox"] + .switch-track,
+.switch-option .switch-track {
+    position: relative;
+    display: block;
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+    flex: 0 0 48px !important;
+    aspect-ratio: 2 / 1 !important;
+    border-radius: 9999px !important;
+    box-sizing: border-box;
+}
     </style>
 </head>
 <body>
@@ -698,38 +793,51 @@
         <!-- Instrument Selector -->
         <div class="controls">
             <div class="instrument-row">
-                <select id="instrumentSelect">
-                    <option value="synth">Basic Synth</option>
-                    <option value="amSynth">AM Synth</option>
-                    <option value="fmSynth">FM Synth</option>
-                    <option value="piano">Soft Piano</option>
-                    <option value="strings">String Ensemble</option>
-                    <option value="orchestra">Full Orchestra</option>
-                    <option value="orchestraBass" selected>Full Mix</option>
-                    <option value="bassBoost">Bass-Boosted Synth</option>
-                </select>
-                <select id="octaveSelect" aria-label="Playback octave" title="Playback octave">
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                    <option value="3">3</option>
-                    <option value="4" selected>4</option>
-                    <option value="5">5</option>
-                    <option value="6">6</option>
-                </select>
-                <div class="playback-switches">
-                    <!-- Hidden checkbox kept permanently checked so app.js always highlights the selected key -->
-                    <input type="checkbox" id="matchKeyToggle" role="switch" checked hidden aria-hidden="true">
-                    <label class="switch-option" title="Toggle between grouped key order (1-7, then b3/b6/b7) and chromatic order">
-                        <input type="checkbox" id="layoutModeToggle" role="switch" checked>
-                        <span class="switch-track" aria-hidden="true"></span>
-                        <span>Group Key</span>
-                    </label>
-                    <label class="switch-option">
-                        <input type="checkbox" id="arpeggioToggle" role="switch">
-                        <span class="switch-track" aria-hidden="true"></span>
-                        <span>Arpeggio</span>
-                    </label>
+                <!-- Hidden checkbox kept permanently checked so app.js always highlights the selected key -->
+                <input type="checkbox" id="matchKeyToggle" role="switch" checked hidden aria-hidden="true">
+
+                <label class="switch-option" title="Toggle between grouped key order (1-7, then b3/b6/b7) and chromatic order">
+                    <span>Group Key</span>
+                    <input type="checkbox" id="layoutModeToggle" role="switch" checked>
+                    <span class="switch-track" aria-hidden="true"></span>
+                </label>
+
+                <div class="instrument-picker" role="group" aria-label="Instrument selector">
+                    <button type="button" class="instrument-cycle-btn" id="instrumentPrevBtn" aria-label="Previous instrument" title="Previous instrument">◀</button>
+                    <select id="instrumentSelect">
+                        <option value="synth">Basic Synth</option>
+                        <option value="amSynth">AM Synth</option>
+                        <option value="fmSynth">FM Synth</option>
+                        <option value="piano">Soft Piano</option>
+                        <option value="strings">String Ensemble</option>
+                        <option value="orchestra">Full Orchestra</option>
+                        <option value="orchestraBass" selected>Full Mix</option>
+                        <option value="bassBoost">Bass-Boosted Synth</option>
+                    </select>
+                    <button type="button" class="instrument-cycle-btn" id="instrumentNextBtn" aria-label="Next instrument" title="Next instrument">▶</button>
                 </div>
+
+                <div class="octave-control" role="group" aria-label="Playback octave controls">
+                    <span class="octave-label" id="octaveReadout">4</span>
+                    <select id="octaveSelect" aria-label="Playback octave" hidden aria-hidden="true">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4" selected>4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                    </select>
+                    <div class="octave-steppers">
+                        <button type="button" class="octave-step-btn" id="octaveUpBtn" aria-label="Octave up 8va" title="Octave up (8va)">8va</button>
+                        <button type="button" class="octave-step-btn" id="octaveDownBtn" aria-label="Octave down 8vb" title="Octave down (8vb)">8vb</button>
+                    </div>
+                </div>
+
+                <label class="switch-option">
+                    <span>Arpeggio</span>
+                    <input type="checkbox" id="arpeggioToggle" role="switch">
+                    <span class="switch-track" aria-hidden="true"></span>
+                </label>
             </div>
             <div class="key-mode-controls">
                 <label>Key
@@ -752,6 +860,12 @@
                     <select id="modeSelect">
                         <option value="major">Major</option>
                         <option value="minor">Minor</option>
+                    </select>
+                </label>
+                <label>♯ / ♭
+                    <select id="accidentalSelect" aria-label="Sharps or flats" title="Sharps or flats">
+                        <option value="sharp">#</option>
+                        <option value="flat">b</option>
                     </select>
                 </label>
             </div>
@@ -808,6 +922,55 @@
 
     <script>
         (() => {
+            // Instrument cycler arrows synced with #instrumentSelect
+            const instrumentSelect = document.getElementById('instrumentSelect');
+            const instrumentPrevBtn = document.getElementById('instrumentPrevBtn');
+            const instrumentNextBtn = document.getElementById('instrumentNextBtn');
+
+            const cycleInstrument = (delta) => {
+                if (!instrumentSelect || !instrumentSelect.options.length) return;
+                const count = instrumentSelect.options.length;
+                const nextIndex = (instrumentSelect.selectedIndex + delta + count) % count;
+                instrumentSelect.selectedIndex = nextIndex;
+                instrumentSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+
+            if (instrumentPrevBtn) instrumentPrevBtn.addEventListener('click', () => cycleInstrument(-1));
+            if (instrumentNextBtn) instrumentNextBtn.addEventListener('click', () => cycleInstrument(1));
+
+            // Octave readout + 8va/8vb steppers synced with #octaveSelect
+            const octaveSelect = document.getElementById('octaveSelect');
+            const octaveReadout = document.getElementById('octaveReadout');
+            const octaveUpBtn = document.getElementById('octaveUpBtn');
+            const octaveDownBtn = document.getElementById('octaveDownBtn');
+
+            const syncOctaveUI = () => {
+                if (!octaveSelect) return;
+                const val = Number(octaveSelect.value) || 4;
+                const minVal = 1;
+                const maxVal = 6;
+                if (octaveReadout) octaveReadout.textContent = String(val);
+                if (octaveDownBtn) octaveDownBtn.disabled = val <= minVal;
+                if (octaveUpBtn) octaveUpBtn.disabled = val >= maxVal;
+            };
+
+            const stepOctave = (delta) => {
+                if (!octaveSelect) return;
+                const current = Number(octaveSelect.value) || 4;
+                const next = Math.min(6, Math.max(1, current + delta));
+                if (next === current) return;
+                octaveSelect.value = String(next);
+                syncOctaveUI();
+                octaveSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+
+            if (octaveSelect) {
+                octaveSelect.addEventListener('change', syncOctaveUI);
+                syncOctaveUI();
+            }
+            if (octaveUpBtn) octaveUpBtn.addEventListener('click', () => stepOctave(1));
+            if (octaveDownBtn) octaveDownBtn.addEventListener('click', () => stepOctave(-1));
+
             // App-only volume control (wraps Web Audio GainNodes created by this page)
             const slider = document.getElementById('appVolumeSlider');
             const valueLabel = document.getElementById('appVolumeValue');
@@ -858,7 +1021,7 @@
                 matchKeyToggle.addEventListener('click', lockOn, true);
             }
 
-            // Key-aware button ordering
+            // Key-aware button ordering & enharmonic accidental preference
             const NOTE_TO_SEMITONE = {
                 C: 0, 'C#': 1, Db: 1,
                 D: 2, 'D#': 3, Eb: 3,
@@ -869,66 +1032,135 @@
                 B: 11
             };
 
+            const SHARP_LABELS = {
+                'C#': 'C#',
+                'D#': 'D#',
+                'F#': 'F#',
+                'G#': 'G#',
+                'A#': 'A#'
+            };
+
+            const FLAT_LABELS = {
+                'C#': 'Db',
+                'D#': 'Eb',
+                'F#': 'Gb',
+                'G#': 'Ab',
+                'A#': 'Bb'
+            };
+
+            // Accidental counts for Major and Minor keys (ties prefer flat 'b')
+            const KEY_ACCIDENTAL_PREF = {
+                major: {
+                    C: 'sharp',
+                    Db: 'flat',
+                    D: 'sharp',
+                    Eb: 'flat',
+                    E: 'sharp',
+                    F: 'flat',
+                    'F#': 'flat',
+                    G: 'sharp',
+                    Ab: 'flat',
+                    A: 'sharp',
+                    Bb: 'flat',
+                    B: 'sharp'
+                },
+                minor: {
+                    C: 'flat',
+                    Db: 'sharp',
+                    D: 'flat',
+                    Eb: 'flat',
+                    E: 'sharp',
+                    F: 'flat',
+                    'F#': 'sharp',
+                    G: 'flat',
+                    Ab: 'sharp',
+                    A: 'sharp',
+                    Bb: 'flat',
+                    B: 'sharp'
+                }
+            };
+
             // Full chromatic order: 1, #1, 2, b3, 3, 4, #4, 5, b6, 6, b7, 7
             const CHROMATIC_ORDER = {
-                0: 1,   // 1
-                1: 2,   // #1 / b2
-                2: 3,   // 2
-                3: 4,   // b3
-                4: 5,   // 3
-                5: 6,   // 4
-                6: 7,   // #4 / b5
-                7: 8,   // 5
-                8: 9,   // b6
-                9: 10,  // 6
-                10: 11, // b7
-                11: 12  // 7
+                0: 1,
+                1: 2,
+                2: 3,
+                3: 4,
+                4: 5,
+                5: 6,
+                6: 7,
+                7: 8,
+                8: 9,
+                9: 10,
+                10: 11,
+                11: 12
             };
 
             // Grouped major key order: 1..7 in key, then b3, b6, b7, then #1 and #4
             const MAJOR_GROUPED_KEY_ORDER = {
-                0: 1,   // 1
-                2: 2,   // 2
-                4: 3,   // 3
-                5: 4,   // 4
-                7: 5,   // 5
-                9: 6,   // 6
-                11: 7,  // 7
-                3: 8,   // b3
-                8: 9,   // b6
-                10: 10, // b7
-                1: 11,  // #1 / b2
-                6: 12   // #4 / b5
+                0: 1,
+                2: 2,
+                4: 3,
+                5: 4,
+                7: 5,
+                9: 6,
+                11: 7,
+                3: 8,
+                8: 9,
+                10: 10,
+                1: 11,
+                6: 12
             };
 
             // Grouped minor key order: 1, 2, b3, 4, 5, b6, b7 in key, then 3, 6, 7, then #1 and #4
             const MINOR_GROUPED_KEY_ORDER = {
-                0: 1,   // 1
-                2: 2,   // 2
-                3: 3,   // b3
-                5: 4,   // 4
-                7: 5,   // 5
-                8: 6,   // b6
-                10: 7,  // b7
-                4: 8,   // 3
-                9: 9,   // 6
-                11: 10, // 7
-                1: 11,  // #1 / b2
-                6: 12   // #4 / b5
+                0: 1,
+                2: 2,
+                3: 3,
+                5: 4,
+                7: 5,
+                8: 6,
+                10: 7,
+                4: 8,
+                9: 9,
+                11: 10,
+                1: 11,
+                6: 12
             };
 
             const grid = document.querySelector('.note-grid');
             const keySelect = document.getElementById('keySelect');
             const modeSelect = document.getElementById('modeSelect');
+            const accidentalSelect = document.getElementById('accidentalSelect');
             const layoutModeToggle = document.getElementById('layoutModeToggle');
             if (!grid || !keySelect) return;
 
             const buttons = Array.from(grid.querySelectorAll('button.note-btn'));
 
+            const getDefaultAccidental = () => {
+                const mode = modeSelect && modeSelect.value === 'minor' ? 'minor' : 'major';
+                return (KEY_ACCIDENTAL_PREF[mode] && KEY_ACCIDENTAL_PREF[mode][keySelect.value]) || 'sharp';
+            };
+
+            const syncAccidentalLabels = () => {
+                const pref = accidentalSelect ? accidentalSelect.value : 'sharp';
+                buttons.forEach((btn) => {
+                    const note = btn.dataset.note;
+                    const nameEl = btn.querySelector('.note-name');
+                    if (!note || !nameEl) return;
+                    if (pref === 'flat' && FLAT_LABELS[note]) {
+                        nameEl.textContent = FLAT_LABELS[note];
+                    } else if (pref === 'sharp' && SHARP_LABELS[note]) {
+                        nameEl.textContent = SHARP_LABELS[note];
+                    }
+                });
+            };
+
             const applyKeyOrder = () => {
                 const rootSemi = NOTE_TO_SEMITONE[keySelect.value] ?? 0;
+                const isMinor = modeSelect && modeSelect.value === 'minor';
                 const orderMap = layoutModeToggle && layoutModeToggle.checked
-                    ? GROUPED_KEY_ORDER
+                    ? (isMinor ? MINOR_GROUPED_KEY_ORDER : MAJOR_GROUPED_KEY_ORDER)
                     : CHROMATIC_ORDER;
 
                 buttons.forEach((btn) => {
@@ -938,11 +1170,25 @@
                     const interval = (noteSemi - rootSemi + 12) % 12;
                     btn.style.order = String(orderMap[interval] ?? 99);
                 });
+
+                syncAccidentalLabels();
             };
 
+            const handleKeyOrModeChange = () => {
+                if (accidentalSelect) {
+                    accidentalSelect.value = getDefaultAccidental();
+                }
+                applyKeyOrder();
+            };
+
+            if (accidentalSelect) {
+                accidentalSelect.value = getDefaultAccidental();
+                accidentalSelect.addEventListener('change', syncAccidentalLabels);
+            }
+
             applyKeyOrder();
-            keySelect.addEventListener('change', applyKeyOrder);
-            if (modeSelect) modeSelect.addEventListener('change', applyKeyOrder);
+            keySelect.addEventListener('change', handleKeyOrModeChange);
+            if (modeSelect) modeSelect.addEventListener('change', handleKeyOrModeChange);
             if (layoutModeToggle) layoutModeToggle.addEventListener('change', applyKeyOrder);
 
             const observer = new MutationObserver(applyKeyOrder);
