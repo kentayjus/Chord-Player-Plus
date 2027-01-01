@@ -72,7 +72,6 @@
 
         .container {
             width: 100%;
-			margin-top: 20px;
             max-width: none;
             min-height: 100dvh;
             box-sizing: border-box;
@@ -86,7 +85,7 @@
             border-radius: 0;
             box-shadow: none;
             padding:
-                max(14px, env(safe-area-inset-top))
+                calc(max(14px, env(safe-area-inset-top)) + 34px)
                 clamp(14px, 4vw, 36px)
                 max(16px, env(safe-area-inset-bottom));
         }
@@ -267,6 +266,7 @@
             font-size: 11px !important;
             line-height: 1.1;
             white-space: nowrap;
+            overflow: visible;
             cursor: pointer;
         }
 
@@ -277,15 +277,19 @@
             opacity: 0;
         }
 
-        .switch-track {
+        .switch-option input[type="checkbox"] + .switch-track,
+        .switch-option .switch-track {
             position: relative;
-            display: inline-block;
-            width: 44px !important;
-            min-width: 44px !important;
-            height: 22px !important;
-            flex: 0 0 44px !important;
-            aspect-ratio: auto !important;
-            border-radius: 999px !important;
+            display: block;
+            width: 48px !important;
+            min-width: 48px !important;
+            max-width: 48px !important;
+            height: 24px !important;
+            min-height: 24px !important;
+            max-height: 24px !important;
+            flex: 0 0 48px !important;
+            aspect-ratio: 2 / 1 !important;
+            border-radius: 9999px !important;
             background: #486885;
             border: 1px solid #7aa3c7;
             box-sizing: border-box;
@@ -296,8 +300,8 @@
             position: absolute;
             top: 2px;
             left: 2px;
-            width: 18px;
-            height: 16px;
+            width: 20px;
+            height: 18px;
             border-radius: 999px;
             background: #f4f8fb;
             content: "";
@@ -310,7 +314,7 @@
         }
 
         .switch-option input:checked + .switch-track::after {
-            transform: translateX(20px);
+            transform: translateX(24px);
         }
 
         .switch-option input:focus-visible + .switch-track {
@@ -745,6 +749,16 @@
             white-space: pre;
         }
 
+        @media (max-width: 600px) {
+            .container {
+                padding-top: calc(max(20px, env(safe-area-inset-top)) + 44px);
+            }
+
+            .instrument-row {
+                gap: 10px;
+            }
+        }
+
         @media (max-width: 520px) {
             .chord-options {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -769,22 +783,6 @@
             stroke-width: 0.75px !important;
             paint-order: stroke fill !important;
         }
-		
-		.switch-option input[type="checkbox"] + .switch-track,
-.switch-option .switch-track {
-    position: relative;
-    display: block;
-    width: 48px !important;
-    min-width: 48px !important;
-    max-width: 48px !important;
-    height: 24px !important;
-    min-height: 24px !important;
-    max-height: 24px !important;
-    flex: 0 0 48px !important;
-    aspect-ratio: 2 / 1 !important;
-    border-radius: 9999px !important;
-    box-sizing: border-box;
-}
     </style>
 </head>
 <body>
